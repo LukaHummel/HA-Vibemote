@@ -1,10 +1,16 @@
-name: HACS Action
+name: CI and release
 
 on:
   push:
+    branches: ['**']
+    tags: ['v*']
+  workflow_dispatch:
   pull_request:
   schedule:
     - cron: "0 0 * * *"
+
+permissions:
+  contents: read
 
 jobs:
   hacs:
@@ -12,20 +18,48 @@ jobs:
     runs-on: "ubuntu-latest"
     steps:
       - name: HACS Action
-        uses: "hacs/action@main"
+        uses: hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa # main
         with:
-          category: "integration"
+          category: integration
+          comment: 'false'
+          # This custom repository has no topics and GitHub Issues is disabled.
+          ignore: issues topics
 
   bundle:
     name: Bundled integration
     runs-on: ubuntu-latest
+    outputs:
+      commit: ${{ steps.build.outputs.commit }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.13'
-      - run: python3 scripts/bundle.py --check
+      - name: Build and verify the install archive
+        id: build
+        run: |
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          args=(--check --zip build/vibemote.zip)
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            args+=(--release-tag "$GITHUB_REF_NAME")
+          fi
+          python3 scripts/bundle.py "${args[@]}"
+          cd build
+          unzip -t vibemote.zip
+          sha256sum vibemote.zip > vibemote.zip.sha256
       - run: python3 -m unittest discover -s tests -p 'test_*.py'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: github.event_name != 'schedule'
+        with:
+          name: vibemote
+          path: |
+            build/vibemote.zip
+            build/vibemote.zip.sha256
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true
 
   frontend:
     name: Frontend regressions
@@ -33,8 +67,10 @@ jobs:
     env:
       CHROMIUM_BIN: google-chrome
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '22'
       - run: |
@@ -48,8 +84,10 @@ jobs:
     name: Home Assistant setup flow
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.13'
       - run: pip install -r tests/requirements-setup.txt
@@ -59,8 +97,10 @@ jobs:
     name: Runtime dependencies on Python 3.14
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.14'
       - name: Install the manifest dependencies without source builds
@@ -75,3 +115,30 @@ jobs:
           PYTHON
       - run: python -c "from pyaxmlparser import APK; from PIL import Image"
       - run: python -m unittest discover -s tests -p 'test_app_catalog.py'
+
+  release:
+    name: Publish GitHub release
+    needs: [hacs, bundle, frontend, setup-flow, runtime-dependencies]
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.created && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: release-${{ github.ref }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: vibemote
+      - name: Verify the checksum and publish the tested build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTED_COMMIT: ${{ needs.bundle.outputs.commit }}
+        run: |
+          sha256sum --check vibemote.zip.sha256
+          commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)
+          if [[ "$commit" != "$TESTED_COMMIT" ]]; then
+            echo "::error::Release tag no longer points to the tested commit"
+            exit 1
+          fi
+          gh release create "$GITHUB_REF_NAME" vibemote.zip vibemote.zip.sha256 \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
+            --title "HA-Vibemote $GITHUB_REF_NAME"

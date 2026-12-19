@@ -119,6 +119,30 @@ class BundleTests(unittest.TestCase):
             self.assertEqual(entrypoint.read_text(), frontend)
             self.assertFalse(output.exists())
 
+    def test_release_requires_matching_stable_tag_and_frontend(self):
+        frontend = "const VibemoteFrontendVersion = '1.2.3';\n"
+        with tempfile.TemporaryDirectory() as temporary:
+            root, entrypoint = self.make_isolated_project(temporary, frontend)
+            output = root / "vibemote.zip"
+            for tag in ("v1.2.4", "1.2.3", "v1.2", "v1.2.3-beta.1", "v01.2.3"):
+                with self.subTest(tag=tag):
+                    result = self.run_bundle(root, "--release-tag", tag, "--zip", str(output))
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertFalse(output.exists())
+
+            stale = frontend.replace("1.2.3", "1.2.2")
+            entrypoint.write_text(stale)
+            result = self.run_bundle(root, "--release-tag", "v1.2.3", "--zip", str(output))
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(entrypoint.read_text(), stale)
+            self.assertFalse(output.exists())
+
+            entrypoint.write_text(frontend)
+            (root / "LICENSE").write_text("Test license")
+            result = self.run_bundle(root, "--release-tag", "v1.2.3", "--zip", str(output))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue(zipfile.is_zipfile(output))
+
     def test_stamp_updates_canonical_frontend_without_creating_a_copy(self):
         frontend = "const VibemoteFrontendVersion = '0.1.0';\nexport const card = {};\n"
         with tempfile.TemporaryDirectory() as temporary:

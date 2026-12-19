@@ -19,9 +19,20 @@ def main():
         action="store_true",
         help="Fail if the frontend version differs from manifest.json; do not modify it",
     )
+    parser.add_argument(
+        "--release-tag",
+        help="Require a stable vMAJOR.MINOR.PATCH tag matching the manifest (implies --check)",
+    )
     parser.add_argument("--zip", type=Path, help="Write one installable archive")
     args = parser.parse_args()
     version = json.loads((COMPONENT / "manifest.json").read_text())["version"]
+    if args.release_tag is not None:
+        args.check = True
+        number = r"(?:0|[1-9][0-9]*)"
+        if not re.fullmatch(rf"v{number}\.{number}\.{number}", args.release_tag):
+            parser.error("Expected a stable release tag in vMAJOR.MINOR.PATCH format")
+        if args.release_tag != f"v{version}":
+            parser.error(f"Tag {args.release_tag} does not match manifest version {version}")
     entrypoint = FRONTEND / "HA-Vibemote.js"
     frontend = entrypoint.read_text()
     stamped, declarations = re.subn(

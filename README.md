@@ -23,7 +23,7 @@ use the sources provided by their Home Assistant integrations.
    `https://github.com/LukaHummel/HA-Vibemote` as an **Integration**, and download
    **Vibemote**. For a manual install, copy
    [vibemote_apps](custom_components/vibemote_apps/) into
-   `/config/custom_components/` or extract the [install ZIP](#development) into
+   `/config/custom_components/` or extract the [install ZIP](#releases) into
    `/config/`.
 3. Restart Home Assistant. Open **Settings → Devices & services → Add integration
    → Vibemote**. Select the ADB media player and enable **Include system apps**
@@ -341,3 +341,36 @@ python3 scripts/bundle.py --check --zip build/vibemote.zip
 
 Extract the archive into Home Assistant's `/config/` directory. Generated
 archives stay under the ignored `build/` directory.
+
+## Releases
+
+For manual installation, download `vibemote.zip` from
+[GitHub Releases](https://github.com/LukaHummel/HA-Vibemote/releases) and
+extract it into `/config/`. To verify the download, save `vibemote.zip.sha256`
+beside it and run `sha256sum --check vibemote.zip.sha256`. HACS installs the
+integration directly from the tagged source tree.
+
+### Publishing a version
+
+1. Set the stable version in `custom_components/vibemote_apps/manifest.json`
+   and run `python3 scripts/bundle.py`. Commit both the manifest and the stamped
+   frontend with the changes for that release.
+2. Push to `main` and check [CI and release](https://github.com/LukaHummel/HA-Vibemote/actions/workflows/validate.yml).
+   Branch pushes, pull requests, and **Run workflow** provide a `vibemote`
+   artifact containing the ZIP and checksum for 14 days. Use **Run workflow**
+   to rehearse a build without publishing.
+3. From the commit you want to release, push a new `vMAJOR.MINOR.PATCH` tag
+   matching the manifest. For example, for version `0.2.8` run
+
+   ```sh
+   python3 scripts/bundle.py --release-tag v0.2.8
+   git tag v0.2.8
+   git push origin refs/tags/v0.2.8
+   ```
+
+The tag starts a fresh validation run. After HACS, packaging, browser,
+Home Assistant setup, and Python 3.14 dependency checks pass, the release job
+verifies the checksum and confirms the tag still points to the tested commit.
+It publishes both files with generated release notes. Only that job gets
+write access. For a transient failure, rerun the failed jobs on the original
+tag push. For a code fix, publish a new version.
