@@ -1511,6 +1511,26 @@ export const remoteStyles = css`
             filter: none;
           }
 
+          /* Show the actual skin (including gradients) through the button.
+             Keep the regular dark face for text when an image fails. */
+          .srcButton[data-adaptive]:has(> .deviceAppName[hidden]) {
+            background: transparent;
+            filter: none;
+          }
+
+          /* A light inner rim and dark edge stay visible on light and dark skins. */
+          .srcButton[data-adaptive]:has(> .deviceAppName[hidden]):not(.appActive):not(:active) {
+            border-color: rgb(0 0 0 / 32%);
+            box-shadow: inset 0 0 0 1px rgb(255 255 255 / 30%),
+                        0 calc(var(--sz) * 0.1rem) calc(var(--sz) * 0.16rem) rgb(0 0 0 / 20%);
+          }
+
+          /* A transparent face would expose the whole spinning gradient. */
+          .chromecast-remote-body .appActive[data-adaptive]::before {
+            inset: 0;
+            mask: radial-gradient(closest-side, transparent 90%, black 92%);
+          }
+
           .srcButton svg {
             pointer-events: none;
             max-width: calc(var(--sz) * 4.5rem);

@@ -4,6 +4,7 @@
 <pre id="results">Running…</pre>
 <script type="module">
 import '../custom_components/vibemote_apps/frontend/HA-Vibemote.js';
+import {launcherData} from '../custom_components/vibemote_apps/frontend/launcher-buttons.js';
 import {appCatalogState, deviceApps, savedDeviceApps, resolveDeviceApp, decodeSource} from '../custom_components/vibemote_apps/frontend/app-catalog.js';
 
 const assertions = [];
@@ -140,6 +141,209 @@ try {
   await card.updateComplete;
   const savedIcon = card.shadowRoot.querySelector('.deviceAppIcon');
   check(savedIcon && savedIcon.getAttribute('src') === app.icon, 'rendered dashboard uses persisted icon while ADB is unavailable');
+
+  // Exercise the real load callbacks with a small banner and a contrasting
+  // logo with a large white detail and a smaller off-white detail.
+  const banner = document.createElement('canvas');
+  banner.width = 64;
+  banner.height = 32;
+  const brush = banner.getContext('2d');
+  brush.fillStyle = 'white';
+  brush.fillRect(0, 0, 64, 32);
+  const blank = banner.toDataURL();
+  brush.fillStyle = '#1964cc';
+  brush.fillRect(12, 6, 40, 20);
+  brush.fillStyle = 'white';
+  brush.fillRect(24, 12, 16, 8);
+  brush.fillStyle = '#f8f8f8';
+  brush.fillRect(16, 10, 4, 4);
+  const solid = banner.toDataURL();
+  brush.fillStyle = 'black';
+  brush.fillRect(0, 0, 32, 32);
+  const complex = banner.toDataURL();
+  brush.fillStyle = 'white';
+  brush.fillRect(0, 0, 64, 32);
+  brush.clearRect(12, 6, 40, 20);
+  const transparent = banner.toDataURL();
+  const launcher = { ...card._config, useCustomSkin: true, skin: '#114466' };
+  const enabled = { ...launcher, adaptive_icon_backgrounds: true };
+  function waitForLoad(image) {
+    return new Promise((resolve, reject) => {
+      image.addEventListener('load', resolve, { once: true });
+      image.addEventListener('error', () => reject(new Error('Could not load sample icon')), { once: true });
+    });
+  }
+  async function showIcon(icon, options) {
+    card.hass = { ...card.hass, states: { ...card.hass.states,
+      'sensor.apps': catalog(config.entity, [{ ...app, icon }]) } };
+    card.setConfig(options);
+    await card.updateComplete;
+    const image = card.shadowRoot.querySelector('img.deviceAppIcon');
+    // The card processes the bitmap in its load handler.
+    await waitForLoad(image);
+    return image;
+  }
+  const original = await showIcon(solid, launcher);
+  check(!original.hidden && !original.parentElement.querySelector('canvas'), 'default mode shows the original bitmap');
+  const image = await showIcon(solid, enabled);
+  const button = image.parentElement;
+  const adapted = button.querySelector('canvas');
+  check(image.hidden && !adapted.hidden && image.src === solid, 'enabling adaptation on an existing card retains the original image');
+  const pixel = (x, y) => adapted.getContext('2d').getImageData(x, y, 1, 1).data.join(',');
+  check(pixel(0, 0) === '0,0,0,0' && pixel(63, 31) === '0,0,0,0', 'the solid edge-connected background becomes transparent');
+  check(pixel(14, 10) === '25,100,204,255' && pixel(30, 16) === '255,255,255,255' &&
+    pixel(17, 11) === '248,248,248,255', 'large and differently colored enclosed details are preserved');
+  check(getComputedStyle(button).backgroundColor === 'rgba(0, 0, 0, 0)' &&
+    getComputedStyle(adapted).objectFit === 'contain' && adapted.width === 2 * adapted.height,
+    'adaptive buttons show the skin through the original banner proportions');
+  const idleShadow = getComputedStyle(button).boxShadow;
+  check(getComputedStyle(button).borderColor !== 'rgba(0, 0, 0, 0)' && idleShadow.includes('inset'),
+    'transparent launcher buttons keep a visible outline and inner rim');
+  card.setConfig({ ...enabled, skin: '#eeeeee' });
+  await card.updateComplete;
+  check(card.shadowRoot.querySelector('canvas') === adapted && getComputedStyle(button.closest('.AL2')).backgroundColor === 'rgb(238, 238, 238)',
+    'changing the remote skin reuses the transparent artwork');
+  card.hass = { ...card.hass, states: { ...card.hass.states,
+    [config.entity]: { state: 'on', attributes: { source: app.id } } } };
+  await card.updateComplete;
+  check(button.classList.contains('appActive') && getComputedStyle(button).boxShadow !== idleShadow &&
+    getComputedStyle(button).boxShadow !== 'none' &&
+    card.shadowRoot.querySelector('canvas') === adapted, 'the active app keeps its highlight and processed banner');
+  image.dispatchEvent(new Event('error'));
+  check(adapted.hidden && !image.nextElementSibling.hidden && getComputedStyle(button).backgroundColor !== 'rgba(0, 0, 0, 0)',
+    'a failed image restores the regular button and visible app name');
+  image.dispatchEvent(new Event('load'));
+  check(!adapted.hidden && image.nextElementSibling.hidden, 'an image can recover after a load error');
+  for (const artwork of [complex, transparent, blank]) {
+    const unchanged = await showIcon(artwork, enabled);
+    check(!unchanged.hidden && unchanged.parentElement.querySelector('canvas').hidden,
+      'complex, transparent and blank images keep their original pixels');
+  }
+  // Simulate antialiased lettering on the Netflix and Hulu sample banners.
+  for (const [name, background, ink] of [
+    ['Netflix', '#ffffff', [184, 29, 36]], ['Hulu', '#1ce783', [0, 0, 0]],
+  ]) {
+    brush.fillStyle = background;
+    brush.fillRect(0, 0, 64, 32);
+    brush.fillStyle = `rgb(${ink.join(',')})`;
+    brush.fillRect(12, 6, 40, 20);
+    brush.fillStyle = background;
+    brush.globalAlpha = 0.5;
+    brush.fillRect(12, 6, 1, 20);
+    brush.fillRect(24, 6, 1, 5); // Thin notch extending into a letter.
+    brush.globalAlpha = 1;
+    brush.fillStyle = '#3276ef';
+    brush.fillRect(32, 6, 2, 3);
+    const logo = await showIcon(banner.toDataURL(), enabled);
+    const canvas = logo.parentElement.querySelector('canvas');
+    const sample = (x, y) => canvas.getContext('2d').getImageData(x, y, 1, 1).data;
+    for (const rgba of [sample(12, 15), sample(24, 10)]) {
+      check(Math.abs(rgba[3] - 128) <= 2 && ink.every((v, i) => Math.abs(rgba[i] - v) <= 3),
+        `${name} edge pixels recover the ink color and partial opacity`);
+    }
+    check(sample(32, 6).join(',') === '50,118,239,255', 'unrelated colors at the edge stay opaque');
+    check(getComputedStyle(canvas).filter === 'none', 'no image shadow adds a new halo');
+  }
+  // Lossy compression can spread chroma beyond a sharp brightness edge.
+  brush.fillStyle = '#ffffff';
+  brush.fillRect(0, 0, 64, 32);
+  brush.fillStyle = '#eeffed';
+  brush.fillRect(10, 4, 44, 24);
+  brush.fillStyle = '#de1020';
+  brush.fillRect(12, 6, 40, 20);
+  const compressed = await showIcon(banner.toDataURL(), enabled);
+  const cleaned = compressed.parentElement.querySelector('canvas').getContext('2d');
+  check(compressed.hidden && cleaned.getImageData(10, 10, 1, 1).data[3] === 0 &&
+    cleaned.getImageData(15, 10, 1, 1).data[3] === 255, 'compression speckles clear without thinning solid strokes');
+  brush.fillStyle = '#0040ea';
+  brush.fillRect(12, 6, 20, 20);
+  const multicolor = await showIcon(banner.toDataURL(), enabled);
+  check(!multicolor.hidden, 'noisy multicolor artwork keeps the original bitmap');
+  const contrast = { ...enabled, adaptive_icon_contrast: true, skin: '#000000' };
+  brush.clearRect(0, 0, 64, 32);
+  brush.fillStyle = 'black';
+  brush.fillRect(6, 8, 20, 16);
+  brush.fillStyle = 'white';
+  brush.fillRect(38, 8, 20, 16);
+  const dual = await showIcon(banner.toDataURL(), contrast);
+  const dualCanvas = dual.parentElement.querySelector('canvas');
+  function grayAt(x) {
+    return dualCanvas.getContext('2d').getImageData(x, 12, 1, 1).data[0];
+  }
+  check(!dualCanvas.hidden && grayAt(12) >= 90 && grayAt(48) === 255,
+    'a black skin brightens only dark ink on an already transparent logo');
+  card.setConfig({ ...contrast, skin: '#ffffff' });
+  await card.updateComplete;
+  check(grayAt(12) === 0 && grayAt(48) <= 148,
+    'a white skin restores black ink and darkens white ink to at least 3:1 contrast');
+  card.setConfig(enabled);
+  await card.updateComplete;
+  check(!dual.hidden && dualCanvas.hidden, 'disabling contrast restores the original transparent image');
+  const themed = { ...contrast, useCustomSkin: false, use_theme_background: true };
+  card.style.setProperty('--ha-card-background', '#ffffff');
+  const themedLogo = await showIcon(solid, themed);
+  const themedCanvas = themedLogo.parentElement.querySelector('canvas');
+  const blue = () => themedCanvas.getContext('2d').getImageData(14, 10, 1, 1).data;
+  check(blue().join(',') === '25,100,204,255', 'readable colors remain unchanged on the theme background');
+  card.style.setProperty('--ha-card-background', '#114466');
+  card.hass = { ...card.hass, themes: { darkMode: true } };
+  await card.updateComplete;
+  check(blue()[1] > 100 && blue()[2] > blue()[1] && blue()[3] === 255,
+    'theme changes refresh contrast while retaining the dominant color');
+  const unchangedBanner = await showIcon(complex, contrast);
+  check(!unchangedBanner.hidden, 'contrast leaves opaque artwork with a varied perimeter alone');
+  // Identical artwork must still honor separate app settings, even offline.
+  const cached = [{ ...app, icon: solid }, { id: 'music', name: 'Music', icon: solid },
+    { id: 'news', name: 'News', icon: solid }];
+  const saved = catalog(config.entity, [], 'unavailable');
+  saved.attributes.cached_apps = cached;
+  card.hass = { ...card.hass, states: { ...card.hass.states, 'sensor.apps': saved } };
+  const mixed = { ...enabled, adaptive_icon_contrast: true, app_launch_1: 'source:Cinema%20Room',
+    app_launch_2: 'source:music', app_launch_3: 'source:news', icon_overrides: {
+      [app.id]: { adaptive_icon_contrast: false }, news: { adaptive_icon_backgrounds: false },
+    } };
+  card.setConfig(mixed);
+  await card.updateComplete;
+  const icons = [...card.shadowRoot.querySelectorAll('img.deviceAppIcon')];
+  await Promise.all(icons.map(waitForLoad));
+  const green = image => image.parentElement.querySelector('canvas').getContext('2d').getImageData(14, 10, 1, 1).data[1];
+  check(green(icons[0]) === 100 && green(icons[1]) > 100 && !icons[2].parentElement.hasAttribute('data-adaptive'),
+    'cached apps with identical artwork independently override contrast and backgrounds');
+  card.setConfig({ ...mixed, app_launch_1: 'source:music', app_launch_2: 'source:com.example.tv' });
+  await card.updateComplete;
+  check(green(icons[0]) > 100 && green(icons[1]) === 100, 'contrast follows the app across slots on the same skin');
+  card.setConfig({ ...mixed, adaptive_icon_backgrounds: false, adaptive_icon_contrast: false,
+    icon_overrides: { [app.id]: { adaptive_icon_backgrounds: true, adaptive_icon_contrast: true } } });
+  await card.updateComplete;
+  check(green(icons[0]) > 100 && card.shadowRoot.querySelectorAll('[data-adaptive]').length === 1,
+    'an individual icon can enable both features with the card defaults off');
+  // Rasterize the bundled wordmarks on solid backgrounds like TV banners.
+  // Sample the enclosed spaces in the p/e of Plex and the p/o of Spotify.
+  banner.width = 320;
+  banner.height = 120;
+  for (const [id, background, width, height, counters] of [
+    ['plex', '#17191e', 172, 86, [[105, 59], [173, 51]]],
+    ['spotify', '#090909', 272, 82, [[164, 64], [195, 64]]],
+  ]) {
+    const art = new Image();
+    art.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(launcherData[id].button);
+    await waitForLoad(art);
+    brush.fillStyle = background;
+    brush.fillRect(0, 0, banner.width, banner.height);
+    brush.drawImage(art, (320 - width) / 2, (120 - height) / 2, width, height);
+    const logo = await showIcon(banner.toDataURL(), enabled);
+    const canvas = logo.parentElement.querySelector('canvas');
+    const context = canvas.getContext('2d');
+    check(!canvas.hidden && counters.every(([x, y]) => context.getImageData(x, y, 1, 1).data[3] === 0),
+      `${id} lets the remote skin show through both enclosed letters`);
+    check(counters.every(([x, y]) => context.getImageData(x - 14, y, 1, 1).data[3] === 255),
+      `${id} retains the solid strokes to the left of both openings`);
+  }
+  await showIcon(solid, enabled);
+  const restored = await showIcon(solid, launcher);
+  check(!restored.hidden && !restored.parentElement.querySelector('canvas') &&
+    getComputedStyle(restored.parentElement).backgroundColor !== 'rgba(0, 0, 0, 0)',
+    'turning adaptation off restores the original artwork and button face');
   card.remove();
 
   document.querySelector('#results').textContent = JSON.stringify({ status: 'passed', assertions: assertions.length, checks: assertions });

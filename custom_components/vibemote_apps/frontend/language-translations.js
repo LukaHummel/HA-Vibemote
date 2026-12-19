@@ -3,6 +3,12 @@
 const rosettaStone = {
 
   "da": {
+      "Adaptive icon backgrounds": "Tilpas baggrunden for appikoner",
+      "Improve logo contrast": "Forbedr logokontrasten",
+      "Icon settings": "Ikonindstillinger",
+      "Card default": "Kortets standard",
+      "On": "Til",
+      "Off": "Fra",
       "App Launch Button": "App-knap",
       "Apple Computers": "Apple Computere",
       "Apple Music": "Apple Musik",
@@ -37,6 +43,12 @@ const rosettaStone = {
   },
 
   "de": {
+      "Adaptive icon backgrounds": "Adaptive Symbolhintergründe",
+      "Improve logo contrast": "Logokontrast verbessern",
+      "Icon settings": "Symboleinstellungen",
+      "Card default": "Kartenstandard",
+      "On": "Ein",
+      "Off": "Aus",
       "App Launch Button": "Anwendungsstartknopf",
       "App Launcher Relative Scale": "Relativer Maßstab des Anwendungslaunchers",
       "Apple Computers": "Apple Computer",
@@ -72,6 +84,12 @@ const rosettaStone = {
   },
 
   "es": {
+      "Adaptive icon backgrounds": "Fondos adaptativos para los iconos",
+      "Improve logo contrast": "Mejorar el contraste del logotipo",
+      "Icon settings": "Ajustes del icono",
+      "Card default": "Predeterminado de la tarjeta",
+      "On": "Activado",
+      "Off": "Desactivado",
       "App Launch Button": "Botón de Aplicación",
       "App Launcher Relative Scale": "Escala Relativa del Lanzador de Aplicaciones",
       "Apple Computers": "Computadoras",
@@ -117,6 +135,12 @@ const rosettaStone = {
   },
 
   "es-419": {
+      "Adaptive icon backgrounds": "Fondos adaptativos para los íconos",
+      "Improve logo contrast": "Mejorar el contraste del logotipo",
+      "Icon settings": "Ajustes del ícono",
+      "Card default": "Predeterminado de la tarjeta",
+      "On": "Activado",
+      "Off": "Desactivado",
       "App Launch Button": "Botón de Aplicación",
       "App Launcher Relative Scale": "Escala Relativa del Lanzador de Aplicaciones",
       "Apple Computers": "Computadoras",
@@ -162,6 +186,12 @@ const rosettaStone = {
   },
 
   "et": {
+      "Adaptive icon backgrounds": "Kohanduvad ikoonitaustad",
+      "Improve logo contrast": "Paranda logo kontrastsust",
+      "Icon settings": "Ikooni seaded",
+      "Card default": "Kaardi vaikeväärtus",
+      "On": "Sees",
+      "Off": "Väljas",
       "App Launch Button": "Rakenduse nupp",
       "App Launcher": "Rakendusekäiviti",
       "App Launcher Relative Scale": "Rakenduse nupu skaleering",
@@ -212,6 +242,12 @@ const rosettaStone = {
       "Visible Device Name": "Nähtav seadme nimi",
   },
   "fr": {
+    "Adaptive icon backgrounds": "Arrière-plans adaptatifs des icônes",
+    "Improve logo contrast": "Améliorer le contraste du logo",
+    "Icon settings": "Paramètres de l’icône",
+    "Card default": "Par défaut sur la carte",
+    "On": "Activé",
+    "Off": "Désactivé",
     "App Launch Button": "Bouton de lancement d'application",
     "App Launcher Relative Scale": "Échelle relative du lanceur d'applications",
     "Apple Computers": "Ordinateurs Apple",
@@ -254,6 +290,12 @@ const rosettaStone = {
     "Visible Device Name": "Nom de l'appareil visible"
   },
   "he": {
+      "Adaptive icon backgrounds": "רקעים מותאמים לסמלי אפליקציות",
+      "Improve logo contrast": "שיפור הניגודיות של הלוגו",
+      "Icon settings": "הגדרות סמל",
+      "Card default": "ברירת המחדל של הכרטיס",
+      "On": "מופעל",
+      "Off": "כבוי",
       "App Launch Button": "לחצן הפעלת אפליקציה",
       "App Launcher Relative Scale": "קנה מידה יחסי של לחצן הפעלת אפליקציה",
       "Apple Computers": "מחשבי אפל",
@@ -294,6 +336,12 @@ const rosettaStone = {
   },
 
   "lt": {
+      "Adaptive icon backgrounds": "Prisitaikantys piktogramų fonai",
+      "Improve logo contrast": "Pagerinti logotipo kontrastą",
+      "Icon settings": "Piktogramos nustatymai",
+      "Card default": "Kortelės numatytoji reikšmė",
+      "On": "Įjungta",
+      "Off": "Išjungta",
       "App Launch Button": "Programos Paleidimo Mygtukas",
       "App Launcher Relative Scale": "Programos Paleidėjo Realiatyvi Skalė",
       "Apple Computers": "Apple Kompiuteriai",
@@ -330,6 +378,12 @@ const rosettaStone = {
   },
 
   "nl": {
+      "Adaptive icon backgrounds": "Aanpasbare pictogramachtergronden",
+      "Improve logo contrast": "Logocontrast verbeteren",
+      "Icon settings": "Pictograminstellingen",
+      "Card default": "Kaartstandaard",
+      "On": "Aan",
+      "Off": "Uit",
       "App Launch Button": "Knop Voor Het Starten van apps",
       "Apple Music": "Apple Muziek",
       "Apple Photos": "Apple Foto's",
@@ -363,6 +417,12 @@ const rosettaStone = {
   },
 
   "pl": {
+      "Adaptive icon backgrounds": "Adaptacyjne tła ikon",
+      "Improve logo contrast": "Popraw kontrast logo",
+      "Icon settings": "Ustawienia ikony",
+      "Card default": "Domyślne ustawienie karty",
+      "On": "Włączone",
+      "Off": "Wyłączone",
       "App Launch Button": "Przycisk uruchamiania aplikacji",
       "App Launcher Relative Scale": "Względna Skala przycisków uruchamiania aplikacji",
       "Apple Computers": "Komputery Apple",
@@ -403,6 +463,12 @@ const rosettaStone = {
   },
 
   "pt": {
+      "Adaptive icon backgrounds": "Fundos adaptativos dos ícones",
+      "Improve logo contrast": "Melhorar o contraste do logótipo",
+      "Icon settings": "Definições do ícone",
+      "Card default": "Predefinição do cartão",
+      "On": "Ativado",
+      "Off": "Desativado",
       "App Launch Button": "Botão de Inicialização Da Aplicação",
       "Associated": "Associada",
       "bottom": "fundo",
@@ -430,6 +496,12 @@ const rosettaStone = {
   },
 
   "pt-BR": {
+      "Adaptive icon backgrounds": "Fundos adaptativos dos ícones",
+      "Improve logo contrast": "Melhorar o contraste do logotipo",
+      "Icon settings": "Configurações do ícone",
+      "Card default": "Padrão do cartão",
+      "On": "Ativado",
+      "Off": "Desativado",
       "App Launch Button": "Botão de Inicialização Do Aplicativo",
       "Associated": "Associada",
       "bottom": "fundo",
@@ -457,6 +529,12 @@ const rosettaStone = {
   },
 
   "sv": {
+    "Adaptive icon backgrounds": "Anpassningsbara ikonbakgrunder",
+    "Improve logo contrast": "Förbättra logotypens kontrast",
+    "Icon settings": "Ikoninställningar",
+    "Card default": "Kortets standard",
+    "On": "På",
+    "Off": "Av",
     "App Launch Button": "Appstartknapp",
     "App Launcher Relative Scale": "Appstartknapparnas Storlek",
     "Associated": "Associerad",

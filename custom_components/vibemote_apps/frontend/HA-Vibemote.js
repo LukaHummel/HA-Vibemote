@@ -1,6 +1,7 @@
-const VibemoteFrontendVersion = '0.2.8';
+const VibemoteFrontendVersion = '0.3.0';
 
-import {LitElement, html, css, unsafeHTML, styleMap, repeat} from './lit/lit-all.min.js';
+import {LitElement, html, css, unsafeHTML, styleMap, repeat, keyed} from './lit/lit-all.min.js';
+import {drawAdaptiveIcon, remoteLuminance} from './adaptive-icons.js';
 import {launcherData} from "./launcher-buttons.js";
 import {rosettaStone} from './language-translations.js';
 import {devices} from './supported-devices.js';
@@ -128,6 +129,44 @@ function renderLauncherFace(face) {
   return typeof face === 'string' ? unsafeHTML(face) : face;
 }
 
+function iconSetting(config, id, key) {
+  const override = config.icon_overrides?.[id]?.[key];
+  return typeof override === 'boolean' ? override : config[key] === true;
+}
+
+// The same bitmap can be shown on multiple cards with different contrast.
+const iconBackgrounds = new WeakMap();
+
+function updateAppIcon(event) {
+  displayAppIcon(event.currentTarget, event.type === 'load', this._iconBackground);
+}
+
+function displayAppIcon(image, loaded, background) {
+  const button = image.parentElement;
+  if (!button) return; // A pending load can finish after the slot changes.
+  const label = button.querySelector('.deviceAppName');
+  const canvas = button.querySelector('canvas');
+  label.hidden = loaded;
+  if (canvas) {
+    const contrast = button.hasAttribute('data-contrast') ? background : undefined;
+    iconBackgrounds.set(image, contrast);
+    canvas.hidden = !loaded || !drawAdaptiveIcon(image, canvas, contrast);
+    if (canvas.hidden) canvas.width = 0;
+  }
+  image.hidden = !loaded || canvas?.hidden === false;
+}
+
+function renderAppIcon(url, name, adaptive) {
+  if (!url) return html`<span class="deviceAppName">${name}</span>`;
+  // A new URL or mode needs a fresh load, even if the old image already
+  // decoded. Other updates (including active app changes) reuse the result.
+  return keyed(`${adaptive}:${url}`, html`
+    <img class="deviceAppIcon" src=${url} alt="" @load=${updateAppIcon} @error=${updateAppIcon}>
+    <span class="deviceAppName" hidden>${name}</span>
+    ${adaptive ? html`<canvas class="deviceAppIcon" hidden aria-hidden="true"></canvas>` : ''}
+  `);
+}
+
 function handleAVInputs(appmap, config, avInputs = 0) {
     if (avInputs > 0 && config.device_family == "roku") {
         appmap.set("av1_input", {"button": "AV", "friendlyName": "AV Input", "remoteCommand": '{"command": "input_av1", "num_repeats": 1, "hold_secs": 0}'});
@@ -190,6 +229,8 @@ class VibemoteCard extends LitElement {
     const previous = changedProps.get('hass');
     if (!previous || !this.hass || !this._config) return true;
     if (previous.config?.language !== this.hass.config?.language) return true;
+    if (this._iconBackground !== undefined && (previous.themes !== this.hass.themes ||
+        previous.selectedTheme !== this.hass.selectedTheme)) return true;
     if (appCatalogState(previous, this._config) !== appCatalogState(this.hass, this._config)) return true;
     // The remote only displays state from these entities. Service handlers still
     // read the latest hass even when an unrelated update does not render.
@@ -238,6 +279,17 @@ class VibemoteCard extends LitElement {
   }
 
   updated() {
+    const contrastButton = this.renderRoot.querySelector('[data-contrast]');
+    if (contrastButton || this._iconBackground !== undefined) {
+      this._iconBackground = remoteLuminance(contrastButton);
+      // A single app can switch contrast without the skin changing.
+      for (const image of this.renderRoot.querySelectorAll('[data-adaptive] img.deviceAppIcon')) {
+        const background = image.parentElement.hasAttribute('data-contrast') ? this._iconBackground : undefined;
+        if (image.complete && image.naturalWidth && iconBackgrounds.get(image) !== background) {
+          displayAppIcon(image, true, background);
+        }
+      }
+    }
     const content = this.renderRoot.querySelector('.viewport-scale-content');
     if (content !== this._scaleContent) {
       this._scaleObserver?.disconnect();
@@ -619,12 +671,15 @@ class VibemoteCard extends LitElement {
           const source = decodeSource(val);
           const app = resolveDeviceApp(discoveredApps, source);
           const name = app?.name || source;
+          const url = app?.icon && (e.hass.hassUrl ? e.hass.hassUrl(app.icon) : app.icon);
+          const adaptive = url && iconSetting(config, app.id, 'adaptive_icon_backgrounds');
           return html`<button class="srcButton ${[appId, e.hass.states[config.entity]?.attributes.source].includes(source) ? 'appActive' : ''}"
+            ?data-adaptive=${adaptive}
+            ?data-contrast=${adaptive && iconSetting(config, app.id, 'adaptive_icon_contrast')}
             title=${name} aria-label=${name} @click=${() => {
               fireEvent(e, 'haptic', 'light');
               e.hass.callService('media_player', 'select_source', { entity_id: appCatalogState(e.hass, e._config)?.attributes.vibemote_entity || e._config.entity, source: app?.id || source });
-            }}>${app?.icon ? html`<img class="deviceAppIcon" src=${e.hass.hassUrl ? e.hass.hassUrl(app.icon) : app.icon}
-              alt="" @load=${event => { event.target.hidden = false; event.target.nextElementSibling.hidden = true; }} @error=${event => { event.target.hidden = true; event.target.nextElementSibling.hidden = false; }}>` : ''}<span class="deviceAppName" ?hidden=${!!app?.icon}>${name}</span></button>`;
+            }}>${renderAppIcon(url, name, adaptive)}</button>`;
         }
 
         // Return button HTML
@@ -4271,7 +4326,11 @@ class VibemoteCardEditor extends LitElement {
         color: var(--primary-text-color, #111);
       }
       .editorDropdown option { padding: .5em .75em; }
+      .iconOverrides { margin: .4em 0 0 1em; }
+      .iconOverrides > summary { cursor: pointer; overflow-wrap: anywhere; }
+      .iconOverrides .editorDropdown { margin-top: .4em; }
       .refreshAppCatalog {
+        display: block;
         margin-bottom: 1em;
         padding: .6em .9em;
         border: 1px solid var(--divider-color, #777);
@@ -4341,8 +4400,12 @@ class VibemoteCardEditor extends LitElement {
     const value = target.type === 'checkbox' ? target.checked : target.value;
     if (this._config[key] === value) return;
     const next = { ...this._config, [key]: value };
-    delete next.app_catalog_entity;
     if (key === 'device_family') next.device_type = null;
+    this._commitConfig(next);
+  }
+
+  _commitConfig(next) {
+    delete next.app_catalog_entity;
     const config = this._normalizeConfig(next);
     this._config = config;
     this.dispatchEvent(new CustomEvent('config-changed', {
@@ -4397,7 +4460,7 @@ class VibemoteCardEditor extends LitElement {
       .filter(id => id.startsWith('remote.') && !/Supports/i.test(id));
   }
 
-  _renderDropdown(name, label, options, saved) {
+  _renderDropdown(name, label, options, saved, onChange = this.configChanged) {
     const choices = options.flatMap(option => option.options || [option]);
     const value = choices.some(option => option.value === saved) ? saved : choices[0]?.value || '';
     const selected = choices.find(option => option.value === value);
@@ -4421,7 +4484,7 @@ class VibemoteCardEditor extends LitElement {
         }}>
         <summary id=${name + '_label'}>${label}: ${selected?.label || ''}</summary>
         <select name=${name} id=${name} aria-labelledby=${name + '_label'} size=${Math.max(2, Math.min(8, choices.length))} .value=${value}
-          @change=${this.configChanged}
+          @change=${onChange}
           @click=${ev => {
             if (ev.target.tagName === 'OPTION' && !ev.target.disabled) close(ev.currentTarget.closest('details'));
           }}
@@ -4545,6 +4608,40 @@ class VibemoteCardEditor extends LitElement {
   }
 
 
+  _changeIconOverride(id, key, value) {
+    const next = { ...this._config };
+    const overrides = { ...next.icon_overrides };
+    const settings = { ...overrides[id] };
+    if (value === 'inherit') delete settings[key];
+    else settings[key] = value === 'true';
+    if (Object.keys(settings).length) next.icon_overrides = { ...overrides, [id]: settings };
+    else {
+      delete overrides[id];
+      if (Object.keys(overrides).length) next.icon_overrides = overrides;
+      else delete next.icon_overrides;
+    }
+    this._commitConfig(next);
+  }
+
+  _iconOverrides(app, number) {
+    if (!app?.icon) return '';
+    const { id, name } = app;
+    const settings = this._config.icon_overrides?.[id];
+    const on = this.translateToUsrLang('On');
+    const off = this.translateToUsrLang('Off');
+    const field = (key, label) => this._renderDropdown(`${key}_${number}`, this.translateToUsrLang(label), [
+      { value: 'inherit', label: `${this.translateToUsrLang('Card default')} (${this._config[key] === true ? on : off})` },
+      { value: 'true', label: on },
+      { value: 'false', label: off },
+    ], String(settings?.[key] ?? 'inherit'), ev => this._changeIconOverride(id, key, ev.target.value));
+    return html`<details class="iconOverrides">
+      <summary>${this.translateToUsrLang('Icon settings')} · ${name}</summary>
+      ${field('adaptive_icon_backgrounds', 'Adaptive icon backgrounds')}
+      ${iconSetting(this._config, id, 'adaptive_icon_backgrounds')
+        ? field('adaptive_icon_contrast', 'Improve logo contrast') : ''}
+    </details>`;
+  }
+
   getAppChoiceOptionMenus(remoteStyle) {
     if (this._config.device_family === 'none' || !appButtonMax[remoteStyle]) return;
     let count = appButtonMax[remoteStyle];
@@ -4554,7 +4651,9 @@ class VibemoteCardEditor extends LitElement {
       count = launcherSlotCount(this._config, 1);
     }
     const catalog = appCatalogState(this.hass, this._config);
+    const usesNativeSources = ['apple-tv', 'roku'].includes(this._config.device_family);
     const discoveredApps = deviceApps(this.hass, this._config);
+    const savedApps = savedDeviceApps(this.hass, this._config);
     const apps = (discoveredApps || []).map(app => ['source:' + encodeURIComponent(app.id), app.name]);
     // Keep bundled system functions and configuration-derived inputs/custom
     // launchers alongside installed apps, using their existing command IDs.
@@ -4566,7 +4665,7 @@ class VibemoteCardEditor extends LitElement {
     const heading = this.translateToUsrLang('App Launch Button');
     return html`
       <br>
-      ${!['apple-tv', 'roku'].includes(this._config.device_family) ? html`
+      ${!usesNativeSources ? html`
         <p role="status" class="appCatalogStatus">${!catalog
           ? 'No installed-app catalog found for this TV. Add Vibemote under Settings → Devices & services using the same ADB media player selected in this card. Raw running processes are not offered as apps.'
           : ['unavailable', 'unknown'].includes(catalog.state)
@@ -4578,6 +4677,22 @@ class VibemoteCardEditor extends LitElement {
         ${this._catalogRefreshError && this._catalogRefreshError === catalog
           ? html`<p role="alert">Unable to refresh the app catalog. Check the TV connection and try again.</p>` : ''}
       ` : ''}
+      ${catalog || !usesNativeSources ? html`
+        <label>
+          <input type="checkbox" name="adaptive_icon_backgrounds"
+            .checked=${this._config.adaptive_icon_backgrounds === true} @change=${this.configChanged}>
+          ${this.translateToUsrLang('Adaptive icon backgrounds')}
+        </label>
+        ${this._config.adaptive_icon_backgrounds === true ? html`
+          <br>
+          <label>
+            <input type="checkbox" name="adaptive_icon_contrast"
+              .checked=${this._config.adaptive_icon_contrast === true} @change=${this.configChanged}>
+            ${this.translateToUsrLang('Improve logo contrast')}
+          </label>
+        ` : ''}
+        <br><br>
+      ` : ''}
       ${Array.from({ length: count }, (_, index) => {
         const number = index + 1;
         const configured = this._config['app_launch_' + number];
@@ -4588,7 +4703,7 @@ class VibemoteCardEditor extends LitElement {
           { value: '', label: ' - - - - ' },
           ...apps.map(([id, name]) => ({ value: id, label: name })),
           ...shortcuts,
-        ], value)}<br>`;
+        ], value)}${saved.startsWith('source:') ? this._iconOverrides(resolveDeviceApp(savedApps, decodeSource(saved)), number) : ''}<br>`;
       })}
     `;
   }

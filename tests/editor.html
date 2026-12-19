@@ -92,6 +92,28 @@ try {
     'sensor.apps': { state: '60', attributes: { vibemote_entity: config.entity, apps } } } };
   editor.setConfig({ ...config, defaultRemoteStyle_override: 'AL2', app_launch_1: 'source:package.59' });
   await editor.updateComplete;
+  const adaptive = editor.shadowRoot.querySelector('[name="adaptive_icon_backgrounds"]');
+  check(adaptive && !adaptive.checked, 'adaptive icon backgrounds default to off');
+  const beforeToggle = events;
+  adaptive.click();
+  await editor.updateComplete;
+  check(events === beforeToggle + 1 && emitted.adaptive_icon_backgrounds === true &&
+    emitted.app_launch_1 === 'source:package.59', 'one toggle saves a boolean and preserves the launcher');
+  editor.setConfig({ ...emitted });
+  await editor.updateComplete;
+  check(editor.shadowRoot.querySelector('[name="adaptive_icon_backgrounds"]').checked,
+    'the editor restores the saved adaptive background setting');
+  const contrast = editor.shadowRoot.querySelector('[name="adaptive_icon_contrast"]');
+  check(contrast && !contrast.checked, 'contrast correction is optional with adaptive backgrounds');
+  contrast.click();
+  await editor.updateComplete;
+  check(events === beforeToggle + 2 && emitted.adaptive_icon_contrast === true &&
+    emitted.adaptive_icon_backgrounds, 'contrast correction saves one boolean without disabling backgrounds');
+  adaptive.click();
+  await editor.updateComplete;
+  check(events === beforeToggle + 3 && emitted.adaptive_icon_backgrounds === false &&
+    !editor.shadowRoot.querySelector('[name="adaptive_icon_contrast"]'),
+    'disabling adaptive backgrounds saves one change');
   const dialog = document.createElement('div');
   dialog.style.cssText = 'width:280px;height:260px;overflow:auto';
   document.body.append(dialog);
@@ -179,6 +201,39 @@ try {
     'malformed legacy source escapes resolve safely to the matching package');
   check(editor.shadowRoot.querySelector('#app_launch_1 option[value="source:%25ZZ"]').textContent === 'Malformed escape & <name>',
     'app labels remain literal text after safe source resolution');
+
+  const savedOverrides = Object.freeze({ 'tv.one': Object.freeze({ adaptive_icon_contrast: false }) });
+  editor.setConfig({ ...config, app_launch_1: 'source:Cinema', app_launch_2: 'source:tv.two',
+    icon_overrides: savedOverrides });
+  editor.hass = { ...hass, states: { ...states, 'sensor.apps': { state: '2', attributes: {
+    vibemote_entity: config.entity, apps: [
+      { id: 'tv.one', name: 'Cinema', icon: '/one.png' },
+      { id: 'tv.two', name: 'Music', icon: '/two.png' },
+    ],
+  } } } };
+  await editor.updateComplete;
+  const overrideField = key => editor.shadowRoot.getElementById('adaptive_icon_' + key);
+  async function setOverride(key, value) {
+    const before = events;
+    const field = overrideField(key);
+    field.value = value;
+    field.dispatchEvent(new Event('change'));
+    await editor.updateComplete;
+    check(events === before + 1, 'one icon edit emits one configuration change');
+  }
+  check(overrideField('backgrounds_1').value === 'inherit' && !overrideField('contrast_1') &&
+    !overrideField('backgrounds_3'), 'only assigned icons show settings and inherit by default');
+  await setOverride('backgrounds_1', 'true');
+  check(emitted.icon_overrides['tv.one'].adaptive_icon_backgrounds === true &&
+    emitted.app_launch_1 === 'source:Cinema' && overrideField('contrast_1').value === 'false' &&
+    !savedOverrides['tv.one'].adaptive_icon_backgrounds, 'legacy aliases save by app ID without mutating input');
+  await setOverride('backgrounds_2', 'true');
+  await setOverride('contrast_1', 'inherit');
+  await setOverride('backgrounds_1', 'inherit');
+  check(!emitted.icon_overrides['tv.one'] && emitted.icon_overrides['tv.two'].adaptive_icon_backgrounds,
+    'reset removes just the selected app override');
+  await setOverride('backgrounds_2', 'inherit');
+  check(!Object.hasOwn(emitted, 'icon_overrides'), 'resetting the last override removes the empty map');
 
   const refreshCalls = [];
   const refreshCatalog = { entity_id: 'sensor.vibemote_android_apps', state: 'unavailable', attributes: {

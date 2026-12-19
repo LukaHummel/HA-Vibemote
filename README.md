@@ -127,6 +127,9 @@ app_launch_2: source:com.google.android.youtube.tv
 | `compatibility_mode` | On supported devices, choose `default`, `strong`, or `event0` through `event13`. |
 | `defaultRemoteStyle_override` | Choose a different remote layout in the editor. |
 | `app_launch_1`, `app_launch_2`, … | Assign one [app](#app-launchers) or [custom launcher](#custom-launchers) per slot. |
+| `adaptive_icon_backgrounds` | Let the remote show through behind discovered app icons. Defaults to `false`. |
+| `adaptive_icon_contrast` | Improve low-contrast logo colors when adaptive backgrounds are enabled. Defaults to `false`. |
+| `icon_overrides` | Override either adaptive setting for a specific app ID on this card. |
 | `button_overrides` | [Change or hide a button](#button-overrides). |
 | `hdmi_1` through `hdmi_4` | Input labels on layouts with HDMI buttons. |
 | `scale_mode`, `scale` | [Size the card](#scaling) as a percentage. Defaults to `fixed` at 100. |
@@ -148,6 +151,44 @@ Use `fixed` for a percentage of the remote's original size.
 
 The editor lists apps for the selected TV. Only assigned apps appear on the
 remote. An app's name replaces its icon if the image cannot load.
+
+Turn on **Adaptive icon backgrounds** above the app selectors or set
+`adaptive_icon_backgrounds: true` in the card YAML. The card keeps the button
+outline, makes the face transparent and removes solid backgrounds from icons
+and TV banners. The remote's skin also shows through small spaces inside
+letters when their color closely matches the background.
+The card keeps the original artwork when it detects transparency or a varied
+border, when compression makes cleanup unreliable, or when the browser blocks
+pixel access. Cached images, text buttons,
+custom launchers and legacy artwork stay unchanged.
+
+With adaptive backgrounds on, select **Improve logo contrast** or set
+`adaptive_icon_contrast: true` to lighten or darken hard-to-read logo colors.
+The card targets a 3:1 contrast ratio against the remote skin, using an
+average for gradients. It also works on icons with transparent edges.
+Colors that already meet the target and banners that retain their opaque
+backgrounds stay unchanged.
+
+Open **Icon settings** below an assigned app with artwork to override either
+setting. Choose **On**, **Off** or **Card default**. The contrast control appears
+when adaptive backgrounds are on for that app. Settings follow the app when
+you move it and apply to every occurrence on this card.
+
+In YAML, use the app ID without the `source:` prefix or URI encoding. Omit a
+setting to inherit the card default. This example keeps the original Netflix
+button and adapts Spotify's background without changing its logo colors.
+
+```yaml
+app_launch_1: source:com.netflix.ninja
+app_launch_2: source:com.spotify.tv.android
+adaptive_icon_backgrounds: true
+adaptive_icon_contrast: true
+icon_overrides:
+  com.netflix.ninja:
+    adaptive_icon_backgrounds: false
+  com.spotify.tv.android:
+    adaptive_icon_contrast: false
+```
 
 The editor stores `source:` followed by a URI-encoded ID. For example, use
 `app_launch_1: source:com.netflix.ninja` for an Android package or
@@ -293,6 +334,7 @@ Assistant and included in HACS installs and ZIP archives. There is no separate
 | --- | --- |
 | `custom_components/vibemote_apps/frontend/HA-Vibemote.js` | Card, editor, and device command handling |
 | `custom_components/vibemote_apps/frontend/app-catalog.js` | Catalog matching and shared app lookup indexes |
+| `custom_components/vibemote_apps/frontend/adaptive-icons.js` | Local background removal for discovered app artwork |
 | `custom_components/vibemote_apps/frontend/remote-layouts.js` | Masonry and Sections dashboard sizing |
 | `custom_components/vibemote_apps/frontend/remote-styles.js` | Static remote styles |
 | `custom_components/vibemote_apps/frontend/supported-devices.js` | Device definitions |
@@ -360,12 +402,12 @@ integration directly from the tagged source tree.
    artifact containing the ZIP and checksum for 14 days. Use **Run workflow**
    to rehearse a build without publishing.
 3. From the commit you want to release, push a new `vMAJOR.MINOR.PATCH` tag
-   matching the manifest. For example, for version `0.2.8` run
+   matching the manifest. For example, for version `0.3.0` run
 
    ```sh
-   python3 scripts/bundle.py --release-tag v0.2.8
-   git tag v0.2.8
-   git push origin refs/tags/v0.2.8
+   python3 scripts/bundle.py --release-tag v0.3.0
+   git tag v0.3.0
+   git push origin refs/tags/v0.3.0
    ```
 
 The tag starts a fresh validation run. After HACS, packaging, browser,

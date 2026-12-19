@@ -1,7 +1,7 @@
 {
   "domain": "vibemote_apps",
   "name": "Vibemote",
-  "version": "0.2.8",
+  "version": "0.3.0",
   "documentation": "https://github.com/LukaHummel/HA-Vibemote",
   "dependencies": [
     "androidtv",
