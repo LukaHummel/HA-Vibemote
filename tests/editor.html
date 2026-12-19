@@ -1,10 +1,10 @@
 <!doctype html>
 <meta charset="utf-8">
-<title>Firemote editor regression tests</title>
+<title>Vibemote editor regression tests</title>
 <pre id="results">Running…</pre>
 <script type="module">
-import '../custom_components/firemote_apps/frontend/HA-Firemote.js';
-import { devices } from '../custom_components/firemote_apps/frontend/supported-devices.js';
+import '../custom_components/vibemote_apps/frontend/HA-Vibemote.js';
+import { devices } from '../custom_components/vibemote_apps/frontend/supported-devices.js';
 
 const assertions = [];
 const results = document.querySelector('#results');
@@ -26,7 +26,7 @@ for (const [name, platform] of Object.entries(platforms)) {
 }
 const hass = { config: { language: 'en' }, entities, states };
 const config = { device_family: 'amazon-fire', device_type: 'fire_tv_4_series', entity: 'media_player.android' };
-const editor = document.createElement('firemote-card-editor');
+const editor = document.createElement('vibemote-card-editor');
 editor.hass = hass;
 editor.setConfig(config);
 document.body.append(editor);
@@ -89,7 +89,7 @@ try {
   const manyStates = Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`media_player.extra_${i}`, state(`Player ${i}`)]));
   const manyEntities = Object.fromEntries(Object.keys(manyStates).map(id => [id, { platform: 'androidtv' }]));
   editor.hass = { ...hass, entities: { ...entities, ...manyEntities }, states: { ...states, ...manyStates,
-    'sensor.apps': { state: '60', attributes: { firemote_entity: config.entity, apps } } } };
+    'sensor.apps': { state: '60', attributes: { vibemote_entity: config.entity, apps } } } };
   editor.setConfig({ ...config, defaultRemoteStyle_override: 'AL2', app_launch_1: 'source:package.59' });
   await editor.updateComplete;
   const dialog = document.createElement('div');
@@ -172,7 +172,7 @@ try {
   check(editor.shadowRoot.querySelector('#dpad_style'), 'DPad setting has a valid selector ID');
   editor.setConfig({ ...config, app_launch_1: 'source:%ZZ' });
   editor.hass = { ...hass, states: { ...states, 'sensor.apps': { state: '1', attributes: {
-    firemote_entity: config.entity, apps: [{ id: '%ZZ', name: 'Malformed escape & <name>' }]
+    vibemote_entity: config.entity, apps: [{ id: '%ZZ', name: 'Malformed escape & <name>' }]
   } } } };
   await editor.updateComplete;
   check(editor.shadowRoot.querySelector('#app_launch_1').value === 'source:%25ZZ',
@@ -181,8 +181,8 @@ try {
     'app labels remain literal text after safe source resolution');
 
   const refreshCalls = [];
-  const refreshCatalog = { entity_id: 'sensor.firemote_android_apps', state: 'unavailable', attributes: {
-    firemote_entity: config.entity, apps: []
+  const refreshCatalog = { entity_id: 'sensor.vibemote_android_apps', state: 'unavailable', attributes: {
+    vibemote_entity: config.entity, apps: []
   } };
   const refreshHass = { ...hass, entities: { ...entities,
     [config.entity]: { ...entities[config.entity], device_id: 'tv' },

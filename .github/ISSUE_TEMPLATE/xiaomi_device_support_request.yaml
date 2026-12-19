@@ -2,8 +2,6 @@ name: Xiaomi Device Support Request
 description: Request Support for a currently unsupported Xiaomi Device
 title: "[Xiaomi Device Support]: "
 labels: ["New Device Support", "enhancement"]
-assignees:
-  - PRProd
 body:
   - type: markdown
     attributes:
@@ -22,7 +20,7 @@ body:
       required: true
   - type: markdown
     attributes:
-      value: "<br><br>Help: [How do I test different compatability mode event numbers?](https://github.com/PRProd/HA-Firemote#why-dont-any-of-the-buttons-on-the-firemote-work-at-all)"
+      value: "See [troubleshooting](https://github.com/LukaHummel/HA-Vibemote#troubleshooting) for how to test compatibility modes."
   - type: dropdown
     id: bestEventNumber
     attributes:
@@ -53,7 +51,7 @@ body:
     id: inputDump
     attributes:
       label: Device ADB Input Interrogation Response
-      description: 'Follow the instructions in this link https://github.com/PRProd/HA-Firemote/wiki/Getting-Android-Device-Attributes#getting-device-input-details to gather the required device information.'
+      description: Run cat /proc/bus/input/devices through androidtv.adb_command and paste the input device details from the media player’s adb_response attribute.
       placeholder: 
     validations:
       required: true

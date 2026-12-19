@@ -26,16 +26,16 @@ CONFIG_SCHEMA = vol.Schema(
 
 async def async_setup(hass, config):
     """Set up one app catalog sensor per configured ADB media player."""
-    icon_directory = Path(hass.config.path("www", "firemote_apps"))
+    icon_directory = Path(hass.config.path("www", "vibemote_apps"))
     await hass.async_add_executor_job(
         lambda: icon_directory.mkdir(parents=True, exist_ok=True)
     )
     await hass.http.async_register_static_paths(
         [
             StaticPathConfig(
-                "/firemote/frontend", str(Path(__file__).parent / "frontend"), False
+                "/vibemote/frontend", str(Path(__file__).parent / "frontend"), False
             ),
-            StaticPathConfig("/firemote/icons", str(icon_directory), True),
+            StaticPathConfig("/vibemote/icons", str(icon_directory), True),
         ]
     )
     if settings := config.get(DOMAIN):

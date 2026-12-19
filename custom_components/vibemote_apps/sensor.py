@@ -1,4 +1,4 @@
-"""Publish installed app metadata for the Firemote dashboard."""
+"""Publish installed app metadata for the Vibemote dashboard."""
 
 import logging
 from datetime import timedelta
@@ -20,7 +20,7 @@ _LOGGER = logging.getLogger(__name__)
 async def async_setup_entry(hass, entry, async_add_entities):
     async_add_entities(
         [
-            FiremoteApps(
+            VibemoteApps(
                 hass,
                 entry.data[CONF_ENTITY],
                 entry.options.get(
@@ -32,7 +32,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
     )
 
 
-class FiremoteApps(SensorEntity):
+class VibemoteApps(SensorEntity):
     """Use the ADB integration's authenticated connection and transport lock."""
 
     _attr_icon = "mdi:apps"
@@ -41,24 +41,26 @@ class FiremoteApps(SensorEntity):
         self.hass = hass
         self.source = source
         self.include_system_apps = include_system_apps
-        self._attr_name = f"Firemote apps {source.split('.', 1)[1]}"
-        self._attr_unique_id = f"firemote_apps_{source}"
-        self._attr_available = False
+        self._attr_name = f"Vibemote apps {source.split('.', 1)[1]}"
+        self._attr_unique_id = f"vibemote_apps_{source}"
+        # HA drops extra attributes for unavailable sensors. Only the live
+        # count is unknown offline; saved launchers still need the catalog.
+        self._attr_native_value = None
         self._apps = []
         self._cached_apps = []
         self._cache_loaded = False
         key = sha256(source.encode()).hexdigest()[:16]
         self.catalog = AppCatalog(
-            hass.config.path(".storage", "firemote_apps", key),
-            hass.config.path("www", "firemote_apps", key),
-            f"/firemote/icons/{key}/",
+            hass.config.path(".storage", "vibemote_apps", key),
+            hass.config.path("www", "vibemote_apps", key),
+            f"/vibemote/icons/{key}/",
             hass.async_add_executor_job,
         )
 
     @property
     def extra_state_attributes(self):
         return {
-            "firemote_entity": self.source,
+            "vibemote_entity": self.source,
             "apps": self._apps,
             "cached_apps": self._cached_apps,
             "include_system_apps": self.include_system_apps,
@@ -75,7 +77,7 @@ class FiremoteApps(SensorEntity):
         # The first scan runs before the entity is added. ADB may have recovered
         # during that scan, before our state listener was registered.
         source = self.hass.states.get(self.source)
-        if not self.available and self._source_available(source):
+        if self.native_value is None and self._source_available(source):
             self.async_schedule_update_ha_state(force_refresh=True)
 
     @staticmethod
@@ -89,7 +91,7 @@ class FiremoteApps(SensorEntity):
     def _async_source_changed(self, event):
         """Handle connection changes without scanning on playback updates."""
         if not self._source_available(event.data.get("new_state")):
-            self._attr_available = False
+            self._attr_native_value = None
             self.async_write_ha_state()
         elif not self._source_available(event.data.get("old_state")):
             self.async_schedule_update_ha_state(force_refresh=True)
@@ -99,7 +101,6 @@ class FiremoteApps(SensorEntity):
             self._apps, self._cached_apps = await self.catalog.read_cache(
                 self.include_system_apps
             )
-            self._attr_native_value = len(self._apps)
             self._cache_loaded = True
         entry = er.async_get(self.hass).async_get(self.source)
         config_entry = (
@@ -115,18 +116,19 @@ class FiremoteApps(SensorEntity):
             or device is None
             or not device.available
         ):
-            self._attr_available = False
+            self._attr_native_value = None
             return
         try:
-            self._apps = await self.catalog.scan(device, self.include_system_apps)
-            _, self._cached_apps = await self.catalog.read_cache(
-                self.include_system_apps
-            )
+            apps = await self.catalog.scan(device, self.include_system_apps)
+            _, cached_apps = await self.catalog.read_cache(self.include_system_apps)
         except Exception:
-            self._attr_available = False
+            self._attr_native_value = None
             _LOGGER.warning(
                 "Unable to refresh app list for %s", self.source, exc_info=True
             )
             return
-        self._attr_native_value = len(self._apps)
-        self._attr_available = device.available
+        if not device.available:
+            self._attr_native_value = None
+            return
+        self._apps, self._cached_apps = apps, cached_apps
+        self._attr_native_value = len(apps)

@@ -1,10 +1,10 @@
 <!doctype html>
 <meta charset="utf-8">
-<title>Firemote performance regression tests</title>
+<title>Vibemote performance regression tests</title>
 <pre id="results">Running…</pre>
 <script type="module">
-import '../custom_components/firemote_apps/frontend/HA-Firemote.js';
-import { devices } from '../custom_components/firemote_apps/frontend/supported-devices.js';
+import '../custom_components/vibemote_apps/frontend/HA-Vibemote.js';
+import { devices } from '../custom_components/vibemote_apps/frontend/supported-devices.js';
 
 const results = document.querySelector('#results');
 const assertions = [];
@@ -16,7 +16,7 @@ const state = (name, value = 'on') => ({ state: value, attributes: { friendly_na
 const config = { entity: 'media_player.tv', device_family: 'amazon-fire', device_type: 'fire_tv_4_series', app_launch_1: 'source:YouTube' };
 const registry = { 'media_player.tv': { platform: 'androidtv' }, 'remote.tv': { platform: 'androidtv_remote' } };
 const hass = { config: { language: 'en' }, entities: registry,
-  states: { 'media_player.tv': state('TV'), 'remote.tv': state('Remote'), 'sensor.other': state('Sensor'), 'sensor.firemote_apps': { state: '2', attributes: { firemote_entity: config.entity, apps: [{ id: 'YouTube', name: 'YouTube' }, { id: 'SecondApp', name: 'SecondApp' }] } } } };
+  states: { 'media_player.tv': state('TV'), 'remote.tv': state('Remote'), 'sensor.other': state('Sensor'), 'sensor.vibemote_apps': { state: '2', attributes: { vibemote_entity: config.entity, apps: [{ id: 'YouTube', name: 'YouTube' }, { id: 'SecondApp', name: 'SecondApp' }] } } } };
 async function mount(tag, conf = config, ha = hass) {
   const element = document.createElement(tag);
   element.hass = ha;
@@ -30,7 +30,11 @@ async function mount(tag, conf = config, ha = hass) {
   return element;
 }
 try {
-  const styleEditor = await mount('firemote-card-editor', { ...config, defaultRemoteStyle_override: 'AL1' });
+  const registration = window.customCards.find(card => card.type === 'vibemote-card');
+  check(registration?.name === 'Vibemote Card', 'card chooser lists Vibemote');
+  check(customElements.get(registration.type).getConfigElement().localName === 'vibemote-card-editor',
+    'card opens the registered Vibemote editor');
+  const styleEditor = await mount('vibemote-card-editor', { ...config, defaultRemoteStyle_override: 'AL1' });
   const styleMenu = styleEditor.shadowRoot.querySelector('.remoteStyleMenu');
   const styleSelect = styleMenu.querySelector('select');
   const styleSummary = styleMenu.querySelector('summary');
@@ -59,9 +63,9 @@ try {
   styleSelect.options[0].dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true }));
   check(!styleMenu.open, 'pointer selection closes the style list');
   styleEditor.remove();
-  const card = await mount('firemote-card');
-  const editor = await mount('firemote-card-editor');
-  const statusCard = await mount('firemote-card', { ...config, android_tv_remote_entity: 'remote.tv' });
+  const card = await mount('vibemote-card');
+  const editor = await mount('vibemote-card-editor');
+  const statusCard = await mount('vibemote-card', { ...config, android_tv_remote_entity: 'remote.tv' });
   const status = () => statusCard.shadowRoot.querySelector('.entity-status');
   check(!status(), 'healthy entities have no status badge');
   statusCard.hass = { ...hass, states: { ...hass.states, 'remote.tv': state('Remote', 'unavailable') } };
@@ -85,7 +89,7 @@ try {
 
   check(card.shadowRoot.querySelector('ha-card'), 'card mounts with real Lit rendering');
   check(editor.shadowRoot.querySelector('#app_launch_1').value === 'source:YouTube', 'initial launcher selection is retained');
-  check(/^Firemote frontend \d+\.\d+\.\d+$/.test(editor.shadowRoot.querySelector('.firemoteFrontendVersion').textContent), 'editor identifies the loaded frontend build');
+  check(/^Vibemote frontend \d+\.\d+\.\d+$/.test(editor.shadowRoot.querySelector('.vibemoteFrontendVersion').textContent), 'editor identifies the loaded frontend build');
   for (let i = 0; i < 100; i++) {
     const next = { ...hass, states: { ...hass.states, 'sensor.other': state('Sensor', String(i)) } };
     card.hass = next;
@@ -133,7 +137,7 @@ try {
   check(editor.shadowRoot.querySelector('#app_launch_25').value === 'source:YouTube' && editor.shadowRoot.querySelector('#app_launch_26'), 'sparse existing slots are preserved with a spare');
   editor.setConfig({ ...config, custom_launchers: [{ label: 'Cinema', script: 'cinema' }], app_launch_1: 'customlauncher Cinema' });
   await editor.updateComplete;
-  const other = await mount('firemote-card-editor', { ...config, custom_launchers: [{ label: 'Music', script: 'music' }] });
+  const other = await mount('vibemote-card-editor', { ...config, custom_launchers: [{ label: 'Music', script: 'music' }] });
   check(other.shadowRoot.querySelector('option[value="customlauncher Music"]') && editor.shadowRoot.querySelector('option[value="customlauncher Cinema"]') && !other.shadowRoot.querySelector('option[value="customlauncher Cinema"]'), 'custom launcher choices remain isolated between editor configurations');
   editor.hass = { ...hass, config: { language: 'fr' } };
   await editor.updateComplete;
@@ -150,7 +154,7 @@ try {
   family.dispatchEvent(new Event('change'));
   await editor.updateComplete;
   check(editor._config.entity === 'none' && editor._config.device_type === 'other', 'button-only family is saved without render-time event side effects');
-  const associated = await mount('firemote-card', { ...config, device_family: 'chromecast', android_tv_remote_entity: 'remote.tv' });
+  const associated = await mount('vibemote-card', { ...config, device_family: 'chromecast', android_tv_remote_entity: 'remote.tv' });
   const before = associated.renderCount();
   associated.hass = { ...hass, states: { ...hass.states, 'remote.tv': state('Remote', 'off') } };
   await associated.updateComplete;
@@ -164,8 +168,8 @@ try {
   check(!editor.shadowRoot.querySelector('#entity option[value="media_player.tv"]'), 'missing registry states are excluded safely');
   const calls = [];
   const launcherConfig = { ...config, app_launch_1: 'customlauncher Cinema', custom_launchers: [{ label: 'Cinema', script: 'cinema' }] };
-  const launcherCard = await mount('firemote-card', launcherConfig, { ...hass, callService: () => { throw new Error('stale hass'); } });
-  const otherCard = await mount('firemote-card', { ...launcherConfig, custom_launchers: [{ label: 'Cinema', script: 'other_cinema' }] }, { ...hass, callService: (...args) => calls.push(args) });
+  const launcherCard = await mount('vibemote-card', launcherConfig, { ...hass, callService: () => { throw new Error('stale hass'); } });
+  const otherCard = await mount('vibemote-card', { ...launcherConfig, custom_launchers: [{ label: 'Cinema', script: 'other_cinema' }] }, { ...hass, callService: (...args) => calls.push(args) });
   launcherCard.hass = { ...hass, callService: (...args) => calls.push(args) };
   await launcherCard.updateComplete;
   launcherCard.shadowRoot.getElementById('customlauncher Cinema-button').click();
@@ -182,10 +186,10 @@ try {
   const discoveredHass = { ...hass, callService: (...args) => calls.push(args),
     states: { ...hass.states, 'media_player.tv': { ...state('TV'), attributes: {
       source_list: ['com.android.systemui']
-    } }, 'sensor.firemote_apps': { state: '2', attributes: { firemote_entity: config.entity, apps: [{ id: 'Unknown & <App>', name: 'Unknown & <App>' }, { id: 'New app', name: 'New app' }] } } } };
+    } }, 'sensor.vibemote_apps': { state: '2', attributes: { vibemote_entity: config.entity, apps: [{ id: 'Unknown & <App>', name: 'Unknown & <App>' }, { id: 'New app', name: 'New app' }] } } } };
   const discoveredConfig = { ...config, app_launch_1: '', app_launch_2: 'netflix', custom_launchers: [{ label: 'Legacy', script: 'legacy' }] };
-  const discovered = await mount('firemote-card', discoveredConfig, discoveredHass);
-  const discoveredEditor = await mount('firemote-card-editor', discoveredConfig, discoveredHass);
+  const discovered = await mount('vibemote-card', discoveredConfig, discoveredHass);
+  const discoveredEditor = await mount('vibemote-card-editor', discoveredConfig, discoveredHass);
   const choices = discoveredEditor.shadowRoot.querySelector('#app_launch_1');
   check([...choices.options].filter(option => option.value.startsWith('source:')).length === 2 && choices.options[1].textContent === 'Unknown & <App>', 'dropdown offers unique device apps with safely rendered labels');
   check(![...discovered.shadowRoot.querySelectorAll('.srcButton')].some(button => button.textContent === 'Unknown & <App>'), 'discovered apps do not appear on the remote before selection');
@@ -201,12 +205,12 @@ try {
   selectedButton.click();
   check(calls.at(-1)[1] === 'select_source' && calls.at(-1)[2].source === 'Unknown & <App>', 'selected device app launches with its original source');
   discoveredEditor.hass = { ...discoveredHass, states: { ...hass.states,
-    'media_player.tv': state('TV'), 'sensor.firemote_apps': { state: '1', attributes: { firemote_entity: config.entity, apps: [{ id: 'Replacement', name: 'Replacement' }] } } } };
+    'media_player.tv': state('TV'), 'sensor.vibemote_apps': { state: '1', attributes: { vibemote_entity: config.entity, apps: [{ id: 'Replacement', name: 'Replacement' }] } } } };
   await discoveredEditor.updateComplete;
   check(discoveredEditor.shadowRoot.querySelector('#app_launch_1').textContent.includes('Replacement'), 'app choices refresh when the device list changes');
-  const catalogState = { state: '1', attributes: { firemote_entity: config.entity,
+  const catalogState = { state: '1', attributes: { vibemote_entity: config.entity,
     apps: [{ id: 'com.example.cinema', name: 'Cinema Room', icon: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l9sAAAAASUVORK5CYII=' }] } };
-  const catalogHass = { ...discoveredHass, states: { ...discoveredHass.states, 'sensor.firemote_apps': catalogState } };
+  const catalogHass = { ...discoveredHass, states: { ...discoveredHass.states, 'sensor.vibemote_apps': catalogState } };
   discoveredEditor.hass = catalogHass;
   await discoveredEditor.updateComplete;
   const appSelect = discoveredEditor.shadowRoot.querySelector('#app_launch_1');
@@ -232,6 +236,28 @@ try {
   loadedIcon.dispatchEvent(new Event('load'));
   check(!loadedIcon.hidden && getComputedStyle(appNameLabel).display === 'none', 'recovered icon hides the fallback name again');
   const iconConfig = discovered._config;
+  const offlineHass = { ...catalogHass, states: { ...catalogHass.states,
+    [config.entity]: { state: 'unavailable', attributes: {} },
+    'sensor.vibemote_apps': { state: 'unknown', attributes: { ...catalogState.attributes,
+      cached_apps: catalogState.attributes.apps } } } };
+  discovered.hass = offlineHass;
+  discoveredEditor.hass = offlineHass;
+  await Promise.all([discovered.updateComplete, discoveredEditor.updateComplete]);
+  check(discovered.shadowRoot.querySelector('.deviceAppIcon') === loadedIcon && !loadedIcon.hidden &&
+    loadedIcon.naturalWidth > 0 && appNameLabel.hidden && discovered.shadowRoot.querySelector('.entity-status'),
+    'ADB disconnect keeps the same decoded icon visible while reporting the outage');
+  check(!discoveredEditor.shadowRoot.querySelector('#app_launch_1 option[value^="source:"]'),
+    'unknown app count keeps cached icons out of the editor choices');
+  const offlineStart = await mount('vibemote-card', iconConfig, { ...offlineHass,
+    states: { 'sensor.vibemote_apps': offlineHass.states['sensor.vibemote_apps'] } });
+  const restoredIcon = offlineStart.shadowRoot.querySelector('.deviceAppIcon');
+  check(restoredIcon?.src === loadedIcon.src, 'a new dashboard can restore the icon before the ADB entity loads');
+  await restoredIcon.decode();
+  check(restoredIcon.naturalWidth > 0 && !restoredIcon.hidden, 'restored icon decodes without an ADB entity');
+  offlineStart.remove();
+  discovered.hass = catalogHass;
+  discoveredEditor.hass = catalogHass;
+  await Promise.all([discovered.updateComplete, discoveredEditor.updateComplete]);
   for (const style of ['AF6', 'AL1', 'AL2', 'CC1', 'AR1', 'NS2']) {
     discovered.setConfig({ ...iconConfig, defaultRemoteStyle_override: style, scale_mode: 'viewport-width' });
     await discovered.updateComplete;
@@ -254,7 +280,7 @@ try {
   discovered.setConfig({ ...discoveredEditor._config, app_launch_1: 'source:com.example.cinema', app_launch_2: '' });
   discoveredEditor.setConfig({ ...discoveredEditor._config, app_launch_1: 'source:com.example.cinema' });
   const updatedCatalogHass = { ...catalogHass, states: { ...catalogHass.states,
-    'sensor.firemote_apps': { ...catalogState, attributes: { ...catalogState.attributes,
+    'sensor.vibemote_apps': { ...catalogState, attributes: { ...catalogState.attributes,
       apps: [{ id: 'com.example.cinema', name: 'Renamed Cinema' }] } } } };
   discovered.hass = updatedCatalogHass;
   discoveredEditor.hass = updatedCatalogHass;
@@ -262,7 +288,7 @@ try {
   check(discovered.shadowRoot.querySelector('.srcButton:not(.hidden)').textContent === 'Renamed Cinema' &&
     discoveredEditor.shadowRoot.querySelector('#app_launch_1').selectedOptions[0].textContent === 'Renamed Cinema', 'sensor-only changes refresh names on both remote and editor');
   discoveredEditor.hass = { ...catalogHass, states: { ...catalogHass.states,
-    'sensor.firemote_apps': { ...catalogState, state: 'unavailable' } } };
+    'sensor.vibemote_apps': { ...catalogState, state: 'unavailable' } } };
   await discoveredEditor.updateComplete;
   check(!discoveredEditor.shadowRoot.querySelector('#app_launch_1 option[value^="source:"]'), 'unavailable installed-app catalog does not substitute running apps');
   discovered.hass = discoveredEditor.hass;
@@ -270,7 +296,7 @@ try {
   check(discovered.shadowRoot.querySelector('.srcButton:not(.hidden)').querySelector('img'),
     'catalog outages preserve cached app artwork on the panel');
   const restartedCatalogHass = { ...catalogHass, states: { ...catalogHass.states,
-    'sensor.firemote_apps': { ...catalogState, attributes: { ...catalogState.attributes,
+    'sensor.vibemote_apps': { ...catalogState, attributes: { ...catalogState.attributes,
       apps: [{ id: 'com.example.cinema', name: 'Cinema after restart', icon: catalogState.attributes.apps[0].icon },
         { id: 'com.example.new', name: 'Newly installed' }] } } } };
   discovered.hass = restartedCatalogHass;
@@ -283,13 +309,13 @@ try {
   check(discoveredEditor.shadowRoot.querySelector('#app_launch_1 option[value="source:com.example.new"]'),
     'newly installed apps appear in the editor when the catalog recovers');
   discoveredEditor.hass = { ...restartedCatalogHass, states: { ...restartedCatalogHass.states,
-    'sensor.firemote_apps': { ...catalogState, attributes: { ...catalogState.attributes, apps: [] } } } };
+    'sensor.vibemote_apps': { ...catalogState, attributes: { ...catalogState.attributes, apps: [] } } } };
   await discoveredEditor.updateComplete;
   check(!discoveredEditor.shadowRoot.querySelector('#app_launch_1 option[value^="source:"]') &&
     discoveredEditor._config.app_launch_1 === 'source:com.example.cinema',
     'uninstalled apps disappear from choices while saved launcher configuration survives');
   const withoutCatalog = { ...catalogHass, states: { ...catalogHass.states } };
-  delete withoutCatalog.states['sensor.firemote_apps'];
+  delete withoutCatalog.states['sensor.vibemote_apps'];
   discoveredEditor.hass = withoutCatalog;
   await discoveredEditor.updateComplete;
   check(!discoveredEditor.shadowRoot.querySelector('#app_launch_1 option[value^="source:"]') &&
@@ -310,10 +336,10 @@ try {
   await discoveredEditor.updateComplete;
   check(!discoveredEditor.shadowRoot.querySelector('#app_catalog_entity') &&
     discoveredEditor.shadowRoot.querySelector('#app_launch_1').options[1].textContent === 'Cinema Room', 'selected ADB entity automatically supplies its catalog without a separate selector or stale override');
-  const bedroomCatalog = { state: '1', attributes: { firemote_entity: 'media_player.other_tv',
+  const bedroomCatalog = { state: '1', attributes: { vibemote_entity: 'media_player.other_tv',
     apps: [{ id: 'com.example.bedroom', name: 'Bedroom app' }] } };
   discoveredEditor.hass = { ...sameDeviceHass, states: { ...sameDeviceHass.states, 'sensor.bedroom_apps': bedroomCatalog } };
-  discoveredEditor.setConfig({ ...alternateConfig, app_catalog_entity: 'sensor.firemote_apps' });
+  discoveredEditor.setConfig({ ...alternateConfig, app_catalog_entity: 'sensor.vibemote_apps' });
   await discoveredEditor.updateComplete;
   check(discoveredEditor.shadowRoot.querySelector('#app_launch_1').options[1].textContent === 'Bedroom app', 'changing the selected ADB entity switches to its exact catalog even when another catalog shares the device');
   discovered.hass = sameDeviceHass;

@@ -1,19 +1,19 @@
 <!doctype html>
 <meta charset="utf-8">
-<title>Firemote catalog and layout regressions</title>
+<title>Vibemote catalog and layout regressions</title>
 <pre id="results">Running…</pre>
 <script type="module">
-import '../custom_components/firemote_apps/frontend/HA-Firemote.js';
-import {appCatalogState, deviceApps, savedDeviceApps, resolveDeviceApp, decodeSource} from '../custom_components/firemote_apps/frontend/app-catalog.js';
+import '../custom_components/vibemote_apps/frontend/HA-Vibemote.js';
+import {appCatalogState, deviceApps, savedDeviceApps, resolveDeviceApp, decodeSource} from '../custom_components/vibemote_apps/frontend/app-catalog.js';
 
 const assertions = [];
 function check(condition, message) {
   if (!condition) throw new Error(message);
   assertions.push(message);
 }
-const catalog = (entity, apps = [], state = '2') => ({ state, attributes: { firemote_entity: entity, apps } });
+const catalog = (entity, apps = [], state = '2') => ({ state, attributes: { vibemote_entity: entity, apps } });
 try {
-  const app = { id: 'com.example.tv', name: 'Cinema Room', icon: '/firemote/icons/cinema.png' };
+  const app = { id: 'com.example.tv', name: 'Cinema Room', icon: '/vibemote/icons/cinema.png' };
   const other = { id: 'Cinema Room', name: 'Another App' };
   const sensor = catalog('media_player.adb', [null, {}, { id: '', name: 'Empty' }, app, other]);
   let stateReads = 0;
@@ -71,7 +71,7 @@ try {
   check(decodeSource('source:Cinema%20Room') === 'Cinema Room', 'encoded selections decode normally');
   check(decodeSource('source:%ZZ') === '%ZZ', 'malformed YAML escapes remain renderable');
 
-  const Card = customElements.get('firemote-card');
+  const Card = customElements.get('vibemote-card');
   const card = new Card();
   card.hass = { config: { language: 'en' }, states: {}, entities: {} };
   const base = { entity: 'none', device_family: 'none', device_type: 'other' };
@@ -120,7 +120,7 @@ try {
   card.setConfig({ ...base, defaultRemoteStyle_override: 'AL1', app_launch_1000000: 'source:YouTube' });
   await card.updateComplete;
   check(card.shadowRoot.querySelectorAll('.srcButton').length < 1000, 'malformed launcher indices cannot create an unbounded card DOM');
-  const editor = document.createElement('firemote-card-editor');
+  const editor = document.createElement('vibemote-card-editor');
   editor.hass = card.hass;
   editor.setConfig({ ...base, device_family: 'amazon-fire', defaultRemoteStyle_override: 'AL1', app_launch_1000000: 'source:YouTube' });
   document.body.append(editor);

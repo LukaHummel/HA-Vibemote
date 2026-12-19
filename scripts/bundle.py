@@ -8,7 +8,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-COMPONENT = ROOT / "custom_components" / "firemote_apps"
+COMPONENT = ROOT / "custom_components" / "vibemote_apps"
 FRONTEND = COMPONENT / "frontend"
 
 
@@ -22,16 +22,16 @@ def main():
     parser.add_argument("--zip", type=Path, help="Write one installable archive")
     args = parser.parse_args()
     version = json.loads((COMPONENT / "manifest.json").read_text())["version"]
-    entrypoint = FRONTEND / "HA-Firemote.js"
+    entrypoint = FRONTEND / "HA-Vibemote.js"
     frontend = entrypoint.read_text()
     stamped, declarations = re.subn(
-        r"const FiremoteFrontendVersion = '[^']+';",
-        f"const FiremoteFrontendVersion = '{version}';",
+        r"const VibemoteFrontendVersion = '[^']+';",
+        f"const VibemoteFrontendVersion = '{version}';",
         frontend,
     )
     if declarations != 1:
         parser.exit(
-            1, "Expected one FiremoteFrontendVersion declaration in HA-Firemote.js\n"
+            1, "Expected one VibemoteFrontendVersion declaration in HA-Vibemote.js\n"
         )
     if args.check and frontend != stamped:
         parser.exit(1, "Frontend version is stale. Run python3 scripts/bundle.py\n")

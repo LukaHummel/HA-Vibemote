@@ -1,16 +1,16 @@
-# Working on HA-Firemote
+# Working on HA-Vibemote
 
 ## Project and source layout
 
 This fork ships a Home Assistant **integration** containing the backend and the
-Firemote dashboard card. HACS installs `custom_components/firemote_apps/` as one
-package. The stable card resource is `/firemote/frontend/HA-Firemote.js`.
+Vibemote dashboard card. HACS installs `custom_components/vibemote_apps/` as one
+package. The stable card resource is `/vibemote/frontend/HA-Vibemote.js`.
 
-- `custom_components/firemote_apps/frontend/` is the single frontend source and
+- `custom_components/vibemote_apps/frontend/` is the single frontend source and
   deployed runtime. Edit it directly; do not recreate `dist/` or a second copy.
   ES modules and bundled Lit load through relative imports. There is no npm
   dependency installation, compilation, or development server step.
-- `HA-Firemote.js` contains the card, editor, and device command dispatch.
+- `HA-Vibemote.js` contains the card, editor, and device command dispatch.
   `app-catalog.js` owns catalog matching and app indexes; `remote-layouts.js`
   owns dashboard sizing; `remote-styles.js` owns static card CSS.
 - `supported-devices.js` and `language-translations.js` hold device definitions
@@ -89,13 +89,13 @@ with no server or real TV. Python discovery skips setup-flow tests without Home
 Assistant; use the environment in `tests/README.md` to run them. CI exercises those
 flows on Python 3.13 and runtime dependency installation separately on Python 3.14.
 
-The integration's `manifest.json` controls `FiremoteFrontendVersion`. After an
-intentional version change, run `python3 scripts/bundle.py` to stamp the frontend;
-`--check` validates without modifying it. `HAFiremoteVersion` is the separate
-upstream card version. Documentation-only edits do not need a version bump.
+The integration's `manifest.json` controls `VibemoteFrontendVersion`. After an
+intentional version change, run `python3 scripts/bundle.py` to stamp the frontend.
+Use `--check` to validate without modifying it. Documentation-only edits do not
+need a version bump.
 
 ```sh
-python3 scripts/bundle.py --check --zip build/firemote.zip
+python3 scripts/bundle.py --check --zip build/vibemote.zip
 git diff --check
 ```
 

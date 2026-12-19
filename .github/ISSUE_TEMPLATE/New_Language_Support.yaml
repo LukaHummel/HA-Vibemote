@@ -2,12 +2,10 @@ name: Language Support
 description: "Request support for any currently unsupported language"
 title: "[New Language Support]: "
 labels: ["Region Issue", "enhancement"]
-assignees:
-  - PRProd
 body:
   - type: markdown
     attributes:
-      value: "Thank you for taking the time to contribute to this project!  Please use this issue form to request new language support for any currently unsupported language.  [Click here](https://github.com/PRProd/HA-Firemote/wiki/#which-languages-are-currently-supported) to view the currently supported languages.<br><br>"
+      value: "Check the [card translations](https://github.com/LukaHummel/HA-Vibemote/blob/main/custom_components/vibemote_apps/frontend/language-translations.js) before requesting a language."
   - type: input
     id: langcode
     attributes:
@@ -18,7 +16,7 @@ body:
       required: true
   - type: markdown
     attributes:
-      value: "<br><br>For Apple TV Users: Follow the instructions [listed here](https://github.com/PRProd/HA-Firemote/wiki/Providing-Details-for-App-Launcher-Requests#for-apple-tv-devices)."
+      value: "For Apple TV, copy the media player’s source_list attribute from Developer Tools → States."
   - type: textarea
     id: appleTVSourceList
     attributes:

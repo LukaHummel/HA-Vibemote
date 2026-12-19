@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 
-FRONTEND = Path(__file__).resolve().parents[1] / "custom_components/firemote_apps/frontend/HA-Firemote.js"
+FRONTEND = Path(__file__).resolve().parents[1] / "custom_components/vibemote_apps/frontend/HA-Vibemote.js"
 
 
 class CecVolumeCommandTests(unittest.TestCase):

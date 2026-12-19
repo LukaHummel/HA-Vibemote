@@ -1,4 +1,4 @@
-"""Set up Firemote from Home Assistant's integration UI."""
+"""Set up Vibemote from Home Assistant's integration UI."""
 
 import voluptuous as vol
 from homeassistant import config_entries
@@ -18,7 +18,7 @@ def adb_entities(hass):
     )
 
 
-class FiremoteConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
+class VibemoteConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """One catalog per ADB media player."""
 
     VERSION = 1
@@ -73,10 +73,10 @@ class FiremoteConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     @staticmethod
     @callback
     def async_get_options_flow(config_entry):
-        return FiremoteOptionsFlow()
+        return VibemoteOptionsFlow()
 
 
-class FiremoteOptionsFlow(config_entries.OptionsFlow):
+class VibemoteOptionsFlow(config_entries.OptionsFlow):
     """Change system-app filtering without editing YAML."""
 
     async def async_step_init(self, user_input=None):

@@ -1,9 +1,9 @@
 <!doctype html>
 <meta charset="utf-8">
-<title>Firemote command lifecycle regression tests</title>
+<title>Vibemote command lifecycle regression tests</title>
 <pre id="results">Running…</pre>
 <script type="module">
-import '../custom_components/firemote_apps/frontend/HA-Firemote.js';
+import '../custom_components/vibemote_apps/frontend/HA-Vibemote.js';
 
 const assertions = [];
 function check(condition, message) {
@@ -15,7 +15,7 @@ const base = {
   defaultRemoteStyle_override: 'AF5', compatibility_mode: 'default',
 };
 const calls = [];
-const card = document.createElement('firemote-card');
+const card = document.createElement('vibemote-card');
 card.hass = {
   config: { language: 'en' }, entities: {},
   states: { 'media_player.tv': { state: 'playing', attributes: { friendly_name: 'TV' } } },

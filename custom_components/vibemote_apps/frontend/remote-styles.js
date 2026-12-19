@@ -1,5 +1,5 @@
 import {css, unsafeCSS} from './lit/lit-all.min.js';
-import {launcherCSS} from './launcher-buttons.js?version=v4.1.9';
+import {launcherCSS} from './launcher-buttons.js';
 
 export const remoteStyles = css`
           :host {
@@ -1722,7 +1722,7 @@ export const remoteStyles = css`
             bottom: calc(var(--sz) * 3.5rem);
           }
 
-          .firemoteVersionNumber {
+          .vibemoteVersionNumber {
             text-shadow: 0px 1px 0px #1e1e1e, 0px -1px 0px #000;
             color: #4e4e4e;
             align-self: right;

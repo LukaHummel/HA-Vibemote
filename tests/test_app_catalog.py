@@ -9,13 +9,13 @@ from pathlib import Path
 from types import ModuleType
 from unittest.mock import patch
 
-PACKAGE_PATH = Path(__file__).parents[1] / "custom_components/firemote_apps"
-PACKAGE_MODULE = ModuleType("firemote_app_catalog")
+PACKAGE_PATH = Path(__file__).parents[1] / "custom_components/vibemote_apps"
+PACKAGE_MODULE = ModuleType("vibemote_app_catalog")
 PACKAGE_MODULE.__path__ = [str(PACKAGE_PATH)]
 sys.modules[PACKAGE_MODULE.__name__] = PACKAGE_MODULE
 SPEC = importlib.util.spec_from_file_location(
-    "firemote_app_catalog.apps",
-    Path(__file__).parents[1] / "custom_components/firemote_apps/apps.py",
+    "vibemote_app_catalog.apps",
+    Path(__file__).parents[1] / "custom_components/vibemote_apps/apps.py",
 )
 apps = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(apps)

@@ -1,17 +1,14 @@
-const HAFiremoteVersion = 'v4.1.9';
-const FiremoteFrontendVersion = '0.2.7';
+const VibemoteFrontendVersion = '0.2.8';
 
 import {LitElement, html, css, unsafeHTML, styleMap, repeat} from './lit/lit-all.min.js';
-import {launcherData} from "./launcher-buttons.js?version=v4.1.9";
-import {rosettaStone} from './language-translations.js?version=v4.1.9';
-import {devices} from './supported-devices.js?version=v4.1.9';
+import {launcherData} from "./launcher-buttons.js";
+import {rosettaStone} from './language-translations.js';
+import {devices} from './supported-devices.js';
 import {remoteStyles} from './remote-styles.js';
 import {appCatalogState, deviceApps, savedDeviceApps, resolveDeviceApp, decodeSource} from './app-catalog.js';
 import {remoteDimensions, calculateLayoutCellHeight, calculateLayoutCellWidth, calculateMasonryViewHeight, unscrolledTop} from './remote-layouts.js';
 
-console.groupCollapsed("%c 🔥 FIREMOTE-CARD 🔥 %c "+HAFiremoteVersion+" installed ", "color: orange; font-weight: bold; background: black", "color: green; font-weight: bold;"),
-console.log("Readme:", "https://github.com/PRProd/HA-Firemote"),
-console.groupEnd();
+console.info(`HA-Vibemote ${VibemoteFrontendVersion} • https://github.com/LukaHummel/HA-Vibemote`);
 
 const fireEvent = (node, type, detail, options) => {
   options = options || {};
@@ -126,7 +123,7 @@ function handlecustomlaunchers(appmap, config) {
   });
 }
 
-// Static upstream SVGs are trusted markup; user-defined launchers use Lit values.
+// Static bundled SVGs are trusted markup; user-defined launchers use Lit values.
 function renderLauncherFace(face) {
   return typeof face === 'string' ? unsafeHTML(face) : face;
 }
@@ -174,11 +171,11 @@ function getAppMap(config, forCommands = false) {
 }
 
 
-class FiremoteCard extends LitElement {
+class VibemoteCard extends LitElement {
 
   // Create and return an editor element
   static getConfigElement() {
-    return document.createElement("firemote-card-editor");
+    return document.createElement("vibemote-card-editor");
   }
 
   static get properties() {
@@ -463,7 +460,8 @@ class FiremoteCard extends LitElement {
     }
 
     const stateObj = this.hass.states[this._config.entity];
-    if (!stateObj && this._config.entity != 'none') {
+    // The local catalog can load before the ADB media player at startup.
+    if (!stateObj && this._config.entity != 'none' && !appCatalogState(this.hass, this._config)) {
       return html` <ha-card>Unknown entity: ${this._config.entity}</ha-card> `;
     }
     const entityId = this._config.entity;
@@ -624,7 +622,7 @@ class FiremoteCard extends LitElement {
           return html`<button class="srcButton ${[appId, e.hass.states[config.entity]?.attributes.source].includes(source) ? 'appActive' : ''}"
             title=${name} aria-label=${name} @click=${() => {
               fireEvent(e, 'haptic', 'light');
-              e.hass.callService('media_player', 'select_source', { entity_id: appCatalogState(e.hass, e._config)?.attributes.firemote_entity || e._config.entity, source: app?.id || source });
+              e.hass.callService('media_player', 'select_source', { entity_id: appCatalogState(e.hass, e._config)?.attributes.vibemote_entity || e._config.entity, source: app?.id || source });
             }}>${app?.icon ? html`<img class="deviceAppIcon" src=${e.hass.hassUrl ? e.hass.hassUrl(app.icon) : app.icon}
               alt="" @load=${event => { event.target.hidden = false; event.target.nextElementSibling.hidden = true; }} @error=${event => { event.target.hidden = true; event.target.nextElementSibling.hidden = false; }}>` : ''}<span class="deviceAppName" ?hidden=${!!app?.icon}>${name}</span></button>`;
         }
@@ -669,10 +667,10 @@ class FiremoteCard extends LitElement {
       return;
     }
 
-    // Draw optional Firemote Version number
-    function drawFiremoteVersionNumber(e, config){
+    // Draw optional Vibemote Version number
+    function drawVibemoteVersionNumber(e, config){
       if(config.show_version_number === true) {
-        return html ` <div class="firemoteVersionNumber">${HAFiremoteVersion}</div>`;
+        return html ` <div class="vibemoteVersionNumber">${VibemoteFrontendVersion}</div>`;
       }
     }
 
@@ -868,7 +866,7 @@ class FiremoteCard extends LitElement {
 
           ${drawDeviceName(this, this._config, 'bottom')}
           ${renderAmazonNameWithArrowLogo()}
-          ${drawFiremoteVersionNumber(this, this._config)}
+          ${drawVibemoteVersionNumber(this, this._config)}
 
       </div>
 
@@ -938,7 +936,7 @@ class FiremoteCard extends LitElement {
 
           ${drawDeviceName(this, this._config, 'bottom')}
           ${renderAmazonArrowlogo()}
-          ${drawFiremoteVersionNumber(this, this._config)}
+          ${drawVibemoteVersionNumber(this, this._config)}
 
       </div>
 
@@ -1018,7 +1016,7 @@ class FiremoteCard extends LitElement {
 
           ${drawDeviceName(this, this._config, 'bottom')}
           ${renderAmazonArrowlogo()}
-          ${drawFiremoteVersionNumber(this, this._config)}
+          ${drawVibemoteVersionNumber(this, this._config)}
 
       </div>
 
@@ -1098,7 +1096,7 @@ class FiremoteCard extends LitElement {
           ${drawAppLaunchButtons(this, this._config, 3, appButtonMax["AF4"])}
           ${drawDeviceName(this, this._config, 'bottom')}
           ${renderfiretvlogo()}
-          ${drawFiremoteVersionNumber(this, this._config)}
+          ${drawVibemoteVersionNumber(this, this._config)}
 
         </div>
 
@@ -1189,7 +1187,7 @@ class FiremoteCard extends LitElement {
           ${drawAppLaunchButtons(this, this._config, 3, appButtonMax["AF5"])}
           ${drawDeviceName(this, this._config, 'bottom')}
           ${renderfiretvlogo()}
-          ${drawFiremoteVersionNumber(this, this._config)}
+          ${drawVibemoteVersionNumber(this, this._config)}
 
       </div>
 
@@ -1286,7 +1284,7 @@ class FiremoteCard extends LitElement {
           ${drawAppLaunchButtons(this, this._config, 3, appButtonMax["AF6"])}
           ${drawDeviceName(this, this._config, 'bottom')}
           ${renderfiretvlogo()}
-          ${drawFiremoteVersionNumber(this, this._config)}
+          ${drawVibemoteVersionNumber(this, this._config)}
 
       </div>
 
@@ -1418,7 +1416,7 @@ class FiremoteCard extends LitElement {
           ${renderBrandLogo(getDeviceAttribute('defaultRemoteStyle'))}
 
           ${drawDeviceName(this, this._config, 'bottom')}
-          ${drawFiremoteVersionNumber(this, this._config)}
+          ${drawVibemoteVersionNumber(this, this._config)}
 
       </div>
 
@@ -1578,7 +1576,7 @@ class FiremoteCard extends LitElement {
 
 
           ${drawDeviceName(this, this._config, 'bottom')}
-          ${drawFiremoteVersionNumber(this, this._config)}
+          ${drawVibemoteVersionNumber(this, this._config)}
 
       </div>
 
@@ -1635,7 +1633,7 @@ class FiremoteCard extends LitElement {
           </div>
 
           ${drawDeviceName(this, this._config, 'bottom')}
-          ${drawFiremoteVersionNumber(this, this._config)}
+          ${drawVibemoteVersionNumber(this, this._config)}
 
       </div>
 
@@ -1706,7 +1704,7 @@ class FiremoteCard extends LitElement {
 
           ${drawAppLaunchButtons(this, this._config, 2, appButtonMax["NS2"])}
           ${drawDeviceName(this, this._config, 'bottom')}
-          ${drawFiremoteVersionNumber(this, this._config)}
+          ${drawVibemoteVersionNumber(this, this._config)}
 
         </div>
 
@@ -1794,7 +1792,7 @@ class FiremoteCard extends LitElement {
           </div>
 
           ${drawDeviceName(this, this._config, 'bottom')}
-          ${drawFiremoteVersionNumber(this, this._config)}
+          ${drawVibemoteVersionNumber(this, this._config)}
 
       </div>
 
@@ -1882,7 +1880,7 @@ class FiremoteCard extends LitElement {
           </div>
 
           ${drawDeviceName(this, this._config, 'bottom')}
-          ${drawFiremoteVersionNumber(this, this._config)}
+          ${drawVibemoteVersionNumber(this, this._config)}
 
       </div>
 
@@ -2010,7 +2008,7 @@ class FiremoteCard extends LitElement {
               <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1736" height="144" viewBox="0 0 1736 144" stroke="#000" stroke-linecap="round" stroke-linejoin="round" fill="#fff" fill-rule="evenodd"><g fill="#b9b9b9" stroke="none"><path d="M1226 85c0 23-14 44-35 53-22 9-47 4-63-12-17-16-22-41-13-62 9-22 30-36 53-36 16 0 31 6 41 17 11 10 17 25 17 40m-58-30c-10 0-18 14-18 30 0 17 8 30 18 30s19-13 19-30c0-16-9-30-19-30zm145-25l-43 43V30h-37v110h37V95l45 45h47l-57-57 47-48v65c0 22 13 42 46 42 16 0 30-9 37-17l17 15h8V30h-38v71c-4 7-10 12-19 12s-13-5-13-23V30z" fill-rule="nonzero"/><path d="M1484 32h41v106h32V32h41V3l54 136h29l54-137h-35l-33 90-34-90h-149M917 71c0-11 9-20 20-20s20 9 20 20-9 20-20 20-20-9-20-20z"/><g fill-rule="nonzero"><path d="M1126 140h-43l-33-47h-12v47h-37V0h53c31 0 57 21 57 47 0 16-10 30-25 38l40 55m-53-93c0-6-2-12-7-17-4-4-10-7-16-7h-12v47h12c13 0 23-10 23-23zM158 1l-11 137h-43l5-61H48l-5 61H0L11 1h31c4 0 11 0 11 9l-3 39h61l4-48zm545 78c19 8 39 17 36 35-3 21-33 25-58 25-2 0-4-1-6-1-33-1-50-3-50-3l1-22s24 4 46 5c12 0 21-1 21-5 1-4-6-6-19-11l-11-5c-14-6-37-14-36-33s24-25 37-27c8-1 16-1 28-1 25 0 46 5 46 5l-2 21s-22-5-45-5c-14 0-19 1-20 4-1 4 7 7 17 12l15 6M210 1c7 0 9 3 9 9 0 2-2 17-2 17h-42l2-26h33m7 37l-8 100h-42l8-100z"/><path d="M574 72c0-14-10-14-14-14-11 0-25 2-25 2l-5 78h-39l6-96s31-4 55-5h9c10 0 17 1 18 1 15 1 36 3 34 33l-4 67h-40l5-66"/><use xlink:href="#oug9"/><use xlink:href="#oug9" x="-395"/><path d="M307 79l-15-7c-10-4-18-7-17-11 1-3 6-4 20-4 23 0 45 5 45 5l2-21s-21-5-46-5c-12 0-20 0-28 1-13 2-36 8-37 27s22 28 36 33l11 5c13 5 20 7 19 11 0 4-9 5-21 5-22-1-46-5-46-5l-1 22s17 2 50 3h6c25 0 55-3 58-24 3-19-17-27-36-35"/></g></g><defs ><path id="oug9" d="M874 96c8-48-34-58-44-59-4-1-8-1-12-1-45 0-67 28-69 51-2 21 6 52 72 52 24 0 39-3 46-5 1-5 2-14 3-21-3 1-23 5-44 5h-2c-30-1-36-15-36-22v-1zm-84-19c2-11 10-22 27-22 25 1 23 22 23 22z"/></defs></svg>
           </div>
           ${drawDeviceName(this, this._config, 'bottom')}
-          ${drawFiremoteVersionNumber(this, this._config)}
+          ${drawVibemoteVersionNumber(this, this._config)}
       </div>
       </ha-card>
     `;
@@ -2030,7 +2028,7 @@ class FiremoteCard extends LitElement {
           ${drawAppLaunchButtons(this, this._config, 'fill', appButtonMax["RSR"])}
           ${drawDeviceName(this, this._config, 'bottom')}
           ${renderRokuTag()}
-          ${drawFiremoteVersionNumber(this, this._config)}
+          ${drawVibemoteVersionNumber(this, this._config)}
       </div>
       </ha-card>
     `;
@@ -2053,7 +2051,7 @@ class FiremoteCard extends LitElement {
               <svg xmlns="http://www.w3.org/2000/svg" width="1324" height="145" viewBox="0 0 1324 145" stroke="none" stroke-linecap="round" stroke-linejoin="round" fill="#b9b9b9" fill-rule="evenodd"><path d="M0 45h52v93h47V45h52V7H0v38zm242 66c-10 0-18-3-25-9-7-7-12-16-12-29v-2c0-13 5-23 12-29 7-7 15-10 25-10 26 0 31 15 33 25h41c-1-20-10-34-24-43-13-9-28-14-49-14-25 0-43 6-58 18-15 13-23 33-23 53v1c0 22 7 39 22 53 14 13 35 19 58 18 21 0 39-4 51-14 13-10 22-24 23-43h-41c-1 8-6 25-33 25m144-9V7h-45v131h118v-36h-73z" fill-rule="nonzero"/><path d="M1072 32h41v106h32V32h41V3l54 136h29l54-137h-35l-33 90-34-90h-149"/><g fill-rule="nonzero"><path d="M714 140h-43l-33-47h-12v47h-37V0h53c31 0 57 21 57 47 0 16-10 30-25 38l40 55m-53-93c0-6-2-12-7-17-4-4-10-7-16-7h-12v47h12c13 0 23-10 23-23z"/><path d="M814 85c0 23-14 44-35 53-22 9-47 4-63-12-17-16-22-41-13-62 9-22 30-36 53-36 16 0 31 6 41 17 11 10 17 25 17 40m-58-30c-10 0-18 14-18 30 0 17 8 30 18 30s19-13 19-30c0-16-9-30-19-30zm145-25l-43 43V30h-37v110h37V95l45 45h47l-57-57 47-48v65c0 22 13 42 46 42 16 0 30-9 37-17l17 15h8V30h-38v71c-4 7-10 12-19 12s-13-5-13-23V30z"/></g><path d="M505 71c0-11 9-20 20-20s20 9 20 20-9 20-20 20-20-9-20-20z"/></svg>
           </div>
           ${drawDeviceName(this, this._config, 'bottom')}
-          ${drawFiremoteVersionNumber(this, this._config)}
+          ${drawVibemoteVersionNumber(this, this._config)}
       </div>
       </ha-card>
     `;
@@ -2076,7 +2074,7 @@ class FiremoteCard extends LitElement {
               <svg xmlns="http://www.w3.org/2000/svg" width="996" height="448" viewBox="0 0 996 448" stroke="none" stroke-linecap="round" stroke-linejoin="round" fill="#b9b9b9" fill-rule="evenodd"><path d="M643 320h47v122h37V320h46v-33l62 156h33l62-157h-40l-38 103-39-103H643"/><g fill-rule="nonzero"><path d="M233 443h-49l-38-54h-14v54H90V283h61c35 0 65 24 65 54 0 18-12 34-29 43l46 63m-61-106c0-7-2-14-8-20-4-4-11-8-18-8h-14v54h14c15 0 26-11 26-26z"/><path d="M347 380c0 27-16 51-40 61-25 10-54 4-72-14-20-18-25-47-15-71 10-25 34-41 61-41 17 0 34 7 47 19 12 12 19 29 19 46m-66-34c-12 0-21 16-21 34 0 20 9 35 21 35 11 0 21-15 21-35 0-18-10-34-21-34zm166-29l-50 49v-49h-42v126h42v-51l52 51h54l-66-65 54-55v74c0 26 15 48 53 48 18 0 34-10 42-19l20 17h9V317h-44v82c-4 8-11 13-21 13-11 0-15-5-15-26v-69z"/></g><path d="M484 247c0-13 10-23 23-23s23 10 23 23-10 23-23 23-23-10-23-23z"/><path d="M374 1c6-2 13 0 16 5 3 6 1 13-4 16-7 4-16 2-19-5-3-6 1-14 7-16zM0 2h25c4 32 9 63 14 95L56 2h26l17 95 15-95h24l-25 151H89L69 48 50 153H26L0 2zm582 151V2h23v43c3-5 7-9 13-11s13-2 19 0c7 3 12 9 15 15 2 5 2 9 2 14v90h-22V68c0-5-1-10-4-13-4-4-10-3-15-2-5 2-8 8-8 13v87h-23zM317 14h20c1 7 0 14 1 21h17v20h-17v68c0 4 1 8 2 12 1 6 4 13 9 18h-24c-2-3-4-6-5-10-2-5-4-10-3-15-1-24 0-49 0-73h-52c-5 0-10 2-13 6-2 5-2 11 2 15 2 3 5 6 9 8 7 4 14 7 21 11 6 3 11 8 14 13 3 7 3 14 3 21-1 7-5 14-11 19-8 6-19 7-28 7-14-1-26-9-32-21-3-7-4-14-4-21h22c0 6 1 12 5 17s11 7 18 5c4-2 7-7 7-12s-4-9-9-12l-22-13c-5-4-10-8-14-13-4-7-5-15-4-23s6-16 13-20c7-5 16-7 25-7h50V14zm235 34c-1-7 3-14 10-15s14 5 14 12c-1 7-7 12-14 11-3-1-5-2-7-4 2 7 3 14 3 22s0 16-2 24c-1 6-4 12-9 17-5 4-12 6-19 7s-15 0-22-3v16h35c6 0 12 0 18 3 5 2 8 6 10 10 3 6 4 13 3 19s-4 12-9 16c-6 5-14 6-21 6h-31c-7-1-14-1-18-6-5-5-4-12-4-19 2-6 9-10 15-10-6-1-11-4-14-9-2-6-2-13 2-19 3-4 8-7 13-8-5-3-10-8-12-13-3-8-4-17-4-25s0-17 2-25c2-6 5-11 9-14 5-4 12-6 18-6 8-1 15-1 22 2 5 2 9 6 12 11m-32 5a10.85 10.85 0 0 0-8 8c-3 6-2 14-2 21 0 6 0 12 3 17 4 7 15 8 19 2 3-4 4-9 5-13 1-7 1-14 0-20-1-5-2-9-5-12-3-4-8-4-12-3m-14 100v18h36c3 0 6 0 9-1 5-3 6-11 1-14-3-2-7-3-10-3h-36zM168 34c12-2 24-1 34 6 9 7 12 19 13 30v27h-51v20c0 4 1 9 5 13 3 3 8 4 12 4 4-1 7-3 9-6 2-5 2-11 2-16h23c0 6 0 12-2 19-2 9-8 17-17 21s-21 4-31 2c-9-2-17-10-20-19-6-16-5-34-5-52 0-11 0-24 6-34 4-9 13-14 22-15m-2 24c-3 6-3 13-3 20h29c0-7 0-15-4-21-4-8-18-7-22 1zm274-24c7-2 14-2 20 2 9 4 14 13 15 22 1 5 1 10 1 16v79h-22V71c0-6-2-12-7-16-4-3-10-2-14 1s-6 9-6 15v82h-22V35h21v10c3-5 8-9 14-11zm257 0c11-2 24 0 32 9 7 6 10 16 10 25v53c0 7-1 14-5 20-3 5-8 9-13 11-8 3-15 4-23 3s-15-4-21-10c-5-5-8-13-8-21V72c0-8 1-16 5-23 5-9 14-14 23-15m3 20c-5 1-8 5-9 10-2 7-1 14-1 21v32c0 5 1 11 6 15 4 3 11 3 16 0s6-9 6-15V71c0-5-1-10-4-14-4-4-9-4-14-3zm141-3c5-11 17-17 28-18 9-1 19 2 26 8 8 8 12 19 12 30h-22c0-6-2-13-7-16-6-4-16-1-18 6-1 3-1 6 1 9s5 6 9 8c7 4 13 8 20 12 6 4 12 9 15 16 3 5 4 12 4 18 0 8-3 16-9 22-7 7-17 9-27 9-9 1-18-2-25-9-9-8-13-21-13-34h21c0 6 2 12 6 16 3 5 9 7 15 6s10-7 9-13c-1-5-5-9-9-12-8-5-16-9-23-14-4-2-6-4-9-7-8-10-9-26-4-37zm97-14c7-3 16-4 23-4 8 0 16 3 22 8 8 8 11 19 12 30v26h-51v21c1 4 2 9 5 12s8 4 12 4c4-1 7-3 9-6 2-5 2-11 2-16h23c0 6 0 12-1 17-2 8-6 14-12 19s-15 7-23 7c-10 0-21-2-28-10-4-5-7-12-8-18-4-17-3-35-3-53 0-8 1-17 5-25 3-5 8-9 13-12m8 21c-3 6-3 13-3 20h29c0-7 0-15-4-21-4-8-18-7-22 1zM368 36h22v117h-22V36zm385-1h22v83c0 4 0 9 3 13 3 3 7 4 12 4 4-1 8-4 9-8 3-6 3-13 3-19V35h21v118h-21v-10c-3 4-7 7-11 9-7 3-15 4-21 2s-10-6-12-11c-4-8-5-17-5-25V35z" fill-rule="nonzero"/></svg>
           </div>
           ${drawDeviceName(this, this._config, 'bottom')}
-          ${drawFiremoteVersionNumber(this, this._config)}
+          ${drawVibemoteVersionNumber(this, this._config)}
       </div>
       </ha-card>
     `;
@@ -2098,7 +2096,7 @@ class FiremoteCard extends LitElement {
           ${drawAppLaunchButtons(this, this._config, 'fill', appButtonMax["RVR"])}
           ${drawDeviceName(this, this._config, 'bottom')}
           ${renderRokuTag()}
-          ${drawFiremoteVersionNumber(this, this._config)}
+          ${drawVibemoteVersionNumber(this, this._config)}
       </div>
       </ha-card>
     `;
@@ -2128,7 +2126,7 @@ class FiremoteCard extends LitElement {
           ${drawAppLaunchButtons(this, this._config, 'fill', appButtonMax["RVRP"])}
           ${drawDeviceName(this, this._config, 'bottom')}
           ${renderRokuTag()}
-          ${drawFiremoteVersionNumber(this, this._config)}
+          ${drawVibemoteVersionNumber(this, this._config)}
       </div>
       </ha-card>
     `;
@@ -2195,7 +2193,7 @@ class FiremoteCard extends LitElement {
 
           ${drawDeviceName(this, this._config, 'bottom')}
           ${renderXiaomiLogo()}
-          ${drawFiremoteVersionNumber(this, this._config)}
+          ${drawVibemoteVersionNumber(this, this._config)}
 
       </div>
 
@@ -2262,7 +2260,7 @@ class FiremoteCard extends LitElement {
 
           ${drawDeviceName(this, this._config, 'bottom')}
           ${renderMiLogo()}
-          ${drawFiremoteVersionNumber(this, this._config)}
+          ${drawVibemoteVersionNumber(this, this._config)}
 
       </div>
 
@@ -2331,7 +2329,7 @@ class FiremoteCard extends LitElement {
           </div>
 
           ${drawDeviceName(this, this._config, 'bottom')}
-          ${drawFiremoteVersionNumber(this, this._config)}
+          ${drawVibemoteVersionNumber(this, this._config)}
 
       </div>
 
@@ -2371,7 +2369,7 @@ class FiremoteCard extends LitElement {
           ${drawAppLaunchButtons(this, this._config, 2, appButtonMax["AR1"])}
 
           ${drawDeviceName(this, this._config, 'bottom')}
-          ${drawFiremoteVersionNumber(this, this._config)}
+          ${drawVibemoteVersionNumber(this, this._config)}
 
       </div>
 
@@ -2445,7 +2443,7 @@ class FiremoteCard extends LitElement {
           ${drawAppLaunchButtons(this, this._config, 2, appButtonMax["AR2"])}
 
           ${drawDeviceName(this, this._config, 'bottom')}
-          ${drawFiremoteVersionNumber(this, this._config)}
+          ${drawVibemoteVersionNumber(this, this._config)}
         </div>
 
       </div>
@@ -2511,7 +2509,7 @@ class FiremoteCard extends LitElement {
           ${drawAppLaunchButtons(this, this._config, 2, appButtonMax["AR3"])}
 
           ${drawDeviceName(this, this._config, 'bottom')}
-          ${drawFiremoteVersionNumber(this, this._config)}
+          ${drawVibemoteVersionNumber(this, this._config)}
 
       </div>
 
@@ -2529,7 +2527,7 @@ class FiremoteCard extends LitElement {
           ${drawDeviceName(this, this._config, 'top')}
           ${drawAppLaunchButtons(this, this._config, 'fill', appButtonMax["AL1"])}
           ${drawDeviceName(this, this._config, 'bottom')}
-          ${drawFiremoteVersionNumber(this, this._config)}
+          ${drawVibemoteVersionNumber(this, this._config)}
         </div>
       </ha-card>
     `;
@@ -2691,7 +2689,7 @@ class FiremoteCard extends LitElement {
             </div>
           </div>
           ${drawDeviceName(this, this._config, 'bottom')}
-          ${drawFiremoteVersionNumber(this, this._config)}
+          ${drawVibemoteVersionNumber(this, this._config)}
         </div>
       </ha-card>
     `;
@@ -2776,7 +2774,7 @@ class FiremoteCard extends LitElement {
     return interaction;
   }
 
-  // Firemote Button Click or Click + Hold Handler
+  // Vibemote Button Click or Click + Hold Handler
   buttonDown(clicked) {
 
     // Ignore right clicks
@@ -2806,7 +2804,7 @@ class FiremoteCard extends LitElement {
 
     // Function for buttons that need overrides because HA integration support is lacking
     function unsupportedButton(){
-      alert('"'+buttonID+"\"\n\nUse a button override to program this button\nhttps://github.com/PRProd/HA-Firemote/#button-overrides");
+      alert('"'+buttonID+"\"\n\nUse a button override to program this button\nhttps://github.com/LukaHummel/HA-Vibemote#button-overrides");
       return;
     }
 
@@ -2919,7 +2917,7 @@ class FiremoteCard extends LitElement {
       }
       else {
         if(adbcommand == 'adb shell reboot') {
-          if(confirm('Are you sure you want to reboot '+_hass.states[_config.entity].attributes.friendly_name) == false) {
+          if(confirm('Are you sure you want to reboot '+(_hass.states[entity]?.attributes.friendly_name || entity)) == false) {
             return;
           }
         }
@@ -3083,7 +3081,7 @@ class FiremoteCard extends LitElement {
 
 
         // Directional controls share transport selection, timings, and release cleanup.
-        const direction = FiremoteCard._directionButtons[buttonID];
+        const direction = VibemoteCard._directionButtons[buttonID];
         if (direction) {
           const [name, keycode] = direction;
           if (['apple-tv', 'roku'].includes(deviceFamily)) {
@@ -3427,7 +3425,7 @@ class FiremoteCard extends LitElement {
         if(buttonID == 'playpause-button' && actionType == 'click') {
           if(deviceFamily == 'apple-tv') {
             var playpausecommand = 'pause';
-            if(_hass.states[_config.entity].state=='paused'){ playpausecommand = 'play'; };
+            if(_hass.states[entity]?.state=='paused'){ playpausecommand = 'play'; };
             _hass.callService("remote", "send_command", { entity_id: _config.apple_tv_remote_entity, command: playpausecommand, num_repeats: 1, delay_secs: 0, hold_secs: 0});
             return;
           }
@@ -4183,7 +4181,7 @@ class FiremoteCard extends LitElement {
             unsupportedButton();
             return;
           }
-          if(confirm('Are you sure you want to reboot '+_hass.states[_config.entity].attributes.friendly_name) == false) {
+          if(confirm('Are you sure you want to reboot '+(_hass.states[entity]?.attributes.friendly_name || entity)) == false) {
             return;
           }
           _hass.callService("androidtv", "adb_command", { entity_id: _config.entity, command: 'adb shell reboot' });
@@ -4232,14 +4230,14 @@ class FiremoteCard extends LitElement {
   }
 
 }
-customElements.define('firemote-card', FiremoteCard);
+customElements.define('vibemote-card', VibemoteCard);
 
 
 // Allow this card to appear in the card chooser menu
 window.customCards = window.customCards || [];
 window.customCards.push({
-  type: "firemote-card",
-  name: "Firemote Card",
+  type: "vibemote-card",
+  name: "Vibemote Card",
   preview: true,
   description: "Remote control card for Amazon FireTV, Apple TV, Chromecast, NVIDIA Shield, onn., Roku, and Xiaomi devices"
 });
@@ -4247,7 +4245,7 @@ window.customCards.push({
 
 
 // Ceate and register the card editor
-class FiremoteCardEditor extends LitElement {
+class VibemoteCardEditor extends LitElement {
 
   static get styles() {
     return css`
@@ -4570,10 +4568,10 @@ class FiremoteCardEditor extends LitElement {
       <br>
       ${!['apple-tv', 'roku'].includes(this._config.device_family) ? html`
         <p role="status" class="appCatalogStatus">${!catalog
-          ? 'No installed-app catalog found for this TV. Add Firemote under Settings → Devices & services using the same ADB media player selected in this card. Raw running processes are not offered as apps.'
+          ? 'No installed-app catalog found for this TV. Add Vibemote under Settings → Devices & services using the same ADB media player selected in this card. Raw running processes are not offered as apps.'
           : ['unavailable', 'unknown'].includes(catalog.state)
-            ? 'The installed-app catalog is unavailable or still scanning. Check the Firemote integration and TV connection.'
-            : `Using ${catalog.attributes.firemote_entity}: ${catalog.attributes.apps.length} installed apps. System apps ${catalog.attributes.include_system_apps === true ? 'included' : 'excluded'}.`}</p>
+            ? 'The installed-app catalog is unavailable or still scanning. Check the Vibemote integration and TV connection.'
+            : `Using ${catalog.attributes.vibemote_entity}: ${catalog.attributes.apps.length} installed apps. System apps ${catalog.attributes.include_system_apps === true ? 'included' : 'excluded'}.`}</p>
         <button type="button" class="refreshAppCatalog" ?disabled=${!catalog?.entity_id || Boolean(this._refreshingCatalog)}
           @click=${this._refreshCatalog}>${this._refreshingCatalog === catalog?.entity_id && this._refreshingCatalog
             ? 'Refreshing app catalog…' : 'Refresh app catalog'}</button>
@@ -4665,7 +4663,7 @@ class FiremoteCardEditor extends LitElement {
 
     if(this._config.device_type == null || this._config.device_type == '') {
       return html`
-        <p class="firemoteFrontendVersion">Firemote frontend ${FiremoteFrontendVersion}</p>
+        <p class="vibemoteFrontendVersion">Vibemote frontend ${VibemoteFrontendVersion}</p>
         ${this.getDeviceFamiliesDropdown(this._config.device_family)}
         <br>
 
@@ -4674,7 +4672,7 @@ class FiremoteCardEditor extends LitElement {
     else {
 
       return html`
-        <p class="firemoteFrontendVersion">Firemote frontend ${FiremoteFrontendVersion}</p>
+        <p class="vibemoteFrontendVersion">Vibemote frontend ${VibemoteFrontendVersion}</p>
         ${this.getDeviceFamiliesDropdown(this._config.device_family)}
         <br>
 
@@ -4731,4 +4729,4 @@ class FiremoteCardEditor extends LitElement {
   }
 }
 
-customElements.define("firemote-card-editor", FiremoteCardEditor);
+customElements.define("vibemote-card-editor", VibemoteCardEditor);

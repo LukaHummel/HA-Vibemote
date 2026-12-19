@@ -7,7 +7,7 @@ from pathlib import Path
 
 SPEC = importlib.util.spec_from_file_location(
     "apk_resources", Path(__file__).parents[1]
-    / "custom_components/firemote_apps/apk_resources.py",
+    / "custom_components/vibemote_apps/apk_resources.py",
 )
 resources = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(resources)

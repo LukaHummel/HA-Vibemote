@@ -41,7 +41,7 @@ body:
     id: troubleshootingsteps
     attributes:
       label: Troubleshooting Steps Completed
-      description: If applicable.  https://github.com/PRProd/HA-Firemote#faq
+      description: Which checks from the [troubleshooting guide](https://github.com/LukaHummel/HA-Vibemote#troubleshooting) have you tried?
       placeholder: 
     validations:
       required: false

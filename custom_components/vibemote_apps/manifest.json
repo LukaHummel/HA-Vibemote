@@ -1,0 +1,19 @@
+{
+  "domain": "vibemote_apps",
+  "name": "Vibemote",
+  "version": "0.2.8",
+  "documentation": "https://github.com/LukaHummel/HA-Vibemote",
+  "dependencies": [
+    "androidtv",
+    "http"
+  ],
+  "requirements": [
+    "pyaxmlparser==0.3.31"
+  ],
+  "codeowners": [
+    "@LukaHummel"
+  ],
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/LukaHummel/HA-Vibemote/issues",
+  "config_flow": true
+}

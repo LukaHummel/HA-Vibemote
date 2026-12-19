@@ -1,6 +1,7 @@
 """UI setup tests. Run with Home Assistant installed (see tests/README.md)."""
 
 import importlib.util
+import tempfile
 import unittest
 from datetime import timedelta
 from types import SimpleNamespace
@@ -9,25 +10,26 @@ from unittest.mock import AsyncMock, Mock, patch
 HAS_HA = importlib.util.find_spec("homeassistant") is not None
 if HAS_HA:
     from homeassistant.const import Platform
+    from homeassistant.core import HomeAssistant
     from homeassistant.data_entry_flow import AbortFlow
     from homeassistant.exceptions import ConfigEntryNotReady
 
-    from custom_components.firemote_apps import (
+    from custom_components.vibemote_apps import (
         _async_options_updated,
         async_setup,
         async_setup_entry,
         async_unload_entry,
     )
-    from custom_components.firemote_apps.config_flow import (
-        FiremoteConfigFlow,
-        FiremoteOptionsFlow,
+    from custom_components.vibemote_apps.config_flow import (
+        VibemoteConfigFlow,
+        VibemoteOptionsFlow,
     )
-    from custom_components.firemote_apps.const import DOMAIN
-    from custom_components.firemote_apps.sensor import (
+    from custom_components.vibemote_apps.const import DOMAIN
+    from custom_components.vibemote_apps.sensor import (
         SCAN_INTERVAL,
-        FiremoteApps,
+        VibemoteApps,
     )
-    from custom_components.firemote_apps.sensor import (
+    from custom_components.vibemote_apps.sensor import (
         async_setup_entry as setup_sensor,
     )
 
@@ -60,7 +62,7 @@ class SetupFlowTests(unittest.IsolatedAsyncioTestCase):
         )
         self.registry_patch.start()
         self.addCleanup(self.registry_patch.stop)
-        self.flow = FiremoteConfigFlow()
+        self.flow = VibemoteConfigFlow()
         self.flow.hass = self.hass
         self.flow.handler = DOMAIN
         self.flow.context = {"source": "user"}
@@ -108,7 +110,7 @@ class SetupFlowTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(result["data"]["include_system_apps"])
 
     async def test_options_can_change_system_filter(self):
-        flow = FiremoteOptionsFlow()
+        flow = VibemoteOptionsFlow()
         flow.hass = self.hass
         flow.handler = "existing"
         flow.flow_id = "options-test"
@@ -164,7 +166,7 @@ class SetupFlowTests(unittest.IsolatedAsyncioTestCase):
             data={"entity_id": "media_player.tv", "include_system_apps": False},
             options={"include_system_apps": True},
         )
-        with patch("custom_components.firemote_apps.sensor.FiremoteApps") as sensor:
+        with patch("custom_components.vibemote_apps.sensor.VibemoteApps") as sensor:
             add_entities = Mock()
             await setup_sensor(self.hass, entry, add_entities)
             sensor.assert_called_once_with(self.hass, "media_player.tv", True)
@@ -178,7 +180,7 @@ class SetupFlowTests(unittest.IsolatedAsyncioTestCase):
         routes = self.hass.http.async_register_static_paths.call_args.args[0]
         self.assertEqual(
             {route.url_path for route in routes},
-            {"/firemote/frontend", "/firemote/icons"},
+            {"/vibemote/frontend", "/vibemote/icons"},
         )
 
 
@@ -187,7 +189,7 @@ class SensorLifecycleTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.hass = Mock()
         self.hass.config.path.side_effect = lambda *parts: "/config/" + "/".join(parts)
-        self.sensor = FiremoteApps(self.hass, "media_player.tv", False)
+        self.sensor = VibemoteApps(self.hass, "media_player.tv", False)
         self.sensor.async_schedule_update_ha_state = Mock()
         self.sensor.async_write_ha_state = Mock()
         self.device = SimpleNamespace(available=True)
@@ -208,20 +210,53 @@ class SensorLifecycleTests(unittest.IsolatedAsyncioTestCase):
             return_value=[{"id": "com.example.app", "name": "Example"}]
         )
 
-    async def test_offline_restart_loads_persistent_icon_metadata(self):
+    async def test_dashboard_state_keeps_icons_on_disconnect_and_offline_restart(self):
+        # Exercise HA's actual state writer. Reading extra_state_attributes
+        # directly misses attributes that HA strips from unavailable entities.
+        hass = HomeAssistant(self.enterContext(tempfile.TemporaryDirectory()))
+        self.addCleanup(hass.import_executor.shutdown)
+        hass.config_entries = self.hass.config_entries
         cached = [
             {
                 "id": "com.example.app",
                 "name": "Example",
-                "icon": "/firemote/icons/cached.png",
+                "icon": "/vibemote/icons/cached.png",
             }
         ]
-        self.sensor.catalog.read_cache.return_value = (cached, cached)
+
+        def make_sensor():
+            sensor = VibemoteApps(hass, "media_player.tv", False)
+            sensor.entity_id = "sensor.vibemote_apps_tv"
+            sensor.platform = Mock()
+            sensor.catalog.read_cache = AsyncMock(return_value=(cached, cached))
+            sensor.catalog.scan = AsyncMock(return_value=cached)
+            return sensor
+
+        sensor = make_sensor()
+        await sensor.async_update()
+        sensor.async_write_ha_state()
+        self.assertEqual(hass.states.get(sensor.entity_id).state, "1")
         self.device.available = False
-        await self.sensor.async_update()
-        self.assertFalse(self.sensor.available)
-        self.assertEqual(self.sensor.extra_state_attributes["cached_apps"], cached)
-        self.sensor.catalog.scan.assert_not_awaited()
+        sensor._async_source_changed(SimpleNamespace(data={"new_state": None}))
+
+        def check_offline():
+            state = hass.states.get(sensor.entity_id)
+            self.assertEqual(state.attributes.get("vibemote_entity"), "media_player.tv")
+            self.assertEqual(state.attributes["apps"], cached)
+            self.assertEqual(state.attributes["cached_apps"], cached)
+            self.assertEqual(state.state, "unknown")
+
+        check_offline()
+        hass.states.async_remove(sensor.entity_id)
+        sensor = make_sensor()
+        await sensor.async_update()
+        sensor.async_write_ha_state()
+        check_offline()
+        sensor.catalog.scan.assert_not_awaited()
+        self.device.available = True
+        await sensor.async_update()
+        sensor.async_write_ha_state()
+        self.assertEqual(hass.states.get(sensor.entity_id).state, "1")
 
     def source_changed(self, old, new):
         self.sensor._async_source_changed(
@@ -236,7 +271,7 @@ class SensorLifecycleTests(unittest.IsolatedAsyncioTestCase):
     async def test_offline_startup_refreshes_on_adb_recovery(self):
         self.device.available = False
         await self.sensor.async_update()
-        self.assertFalse(self.sensor.available)
+        self.assertIsNone(self.sensor.native_value)
         self.sensor.catalog.scan.assert_not_awaited()
         self.device.available = True
         self.source_changed("unavailable", "idle")
@@ -244,10 +279,9 @@ class SensorLifecycleTests(unittest.IsolatedAsyncioTestCase):
             force_refresh=True
         )
         await self.sensor.async_update()
-        self.assertTrue(self.sensor.available)
         self.assertEqual(self.sensor.native_value, 1)
         self.assertEqual(
-            self.sensor.extra_state_attributes["firemote_entity"], "media_player.tv"
+            self.sensor.extra_state_attributes["vibemote_entity"], "media_player.tv"
         )
 
     async def test_playback_updates_do_not_trigger_scans(self):
@@ -255,11 +289,11 @@ class SensorLifecycleTests(unittest.IsolatedAsyncioTestCase):
             self.source_changed(old, new)
         self.sensor.async_schedule_update_ha_state.assert_not_called()
 
-    async def test_unavailable_source_hides_catalog_and_preserves_metadata(self):
+    async def test_unavailable_source_clears_live_count_and_preserves_metadata(self):
         await self.sensor.async_update()
         apps = self.sensor.extra_state_attributes["apps"]
         self.source_changed("idle", "unavailable")
-        self.assertFalse(self.sensor.available)
+        self.assertIsNone(self.sensor.native_value)
         self.assertIs(self.sensor.extra_state_attributes["apps"], apps)
         self.sensor.async_write_ha_state.assert_called_once()
         self.source_changed("unavailable", "off")
@@ -275,14 +309,14 @@ class SensorLifecycleTests(unittest.IsolatedAsyncioTestCase):
                 force_refresh=True
             )
         self.source_changed("idle", None)
-        self.assertFalse(self.sensor.available)
+        self.assertIsNone(self.sensor.native_value)
 
     async def test_listener_is_removed_on_unload_and_closes_startup_race(self):
         self.hass.states.get.return_value = SimpleNamespace(state="idle")
         unsubscribe = Mock()
         with (
             patch(
-                "custom_components.firemote_apps.sensor.async_track_state_change_event",
+                "custom_components.vibemote_apps.sensor.async_track_state_change_event",
                 return_value=unsubscribe,
             ) as track,
             patch.object(self.sensor, "async_on_remove") as on_remove,
@@ -310,21 +344,25 @@ class SensorLifecycleTests(unittest.IsolatedAsyncioTestCase):
     async def test_scan_failure_recovers_on_next_refresh(self):
         await self.sensor.async_update()
         self.sensor.catalog.scan.side_effect = RuntimeError("offline")
-        with self.assertLogs("custom_components.firemote_apps.sensor", level="WARNING"):
+        with self.assertLogs("custom_components.vibemote_apps.sensor", level="WARNING"):
             await self.sensor.async_update()
-        self.assertFalse(self.sensor.available)
+        self.assertIsNone(self.sensor.native_value)
         self.assertEqual(
             self.sensor.extra_state_attributes["apps"][0]["name"], "Example"
         )
         self.sensor.catalog.scan.side_effect = None
         await self.sensor.async_update()
-        self.assertTrue(self.sensor.available)
+        self.assertEqual(self.sensor.native_value, 1)
 
-    async def test_disconnect_during_scan_does_not_publish_available(self):
+    async def test_disconnect_during_scan_preserves_previous_apps(self):
+        await self.sensor.async_update()
+        apps = self.sensor.extra_state_attributes["apps"]
+
         async def disconnect(*args):
             self.device.available = False
             return []
 
         self.sensor.catalog.scan.side_effect = disconnect
         await self.sensor.async_update()
-        self.assertFalse(self.sensor.available)
+        self.assertIsNone(self.sensor.native_value)
+        self.assertIs(self.sensor.extra_state_attributes["apps"], apps)

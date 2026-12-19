@@ -1,5 +1,6 @@
 """Ensure the single install archive contains the complete runtime."""
 
+import json
 import subprocess
 import sys
 import tempfile
@@ -8,10 +9,24 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FRONTEND = ROOT / "custom_components" / "firemote_apps" / "frontend"
+FRONTEND = ROOT / "custom_components" / "vibemote_apps" / "frontend"
 
 
 class BundleTests(unittest.TestCase):
+    def test_install_metadata_matches_component(self):
+        manifest = json.loads((FRONTEND.parent / "manifest.json").read_text())
+        self.assertEqual(manifest["domain"], FRONTEND.parent.name)
+        self.assertEqual(manifest["name"], "Vibemote")
+        hacs = json.loads((ROOT / "hacs.json").read_text())
+        self.assertEqual(hacs["name"], manifest["name"])
+        for path in ("strings.json", "translations/en.json"):
+            strings = json.loads((FRONTEND.parent / path).read_text())
+            self.assertEqual(strings["title"], manifest["name"])
+            self.assertIn(
+                "/vibemote/frontend/HA-Vibemote.js",
+                strings["config"]["step"]["user"]["description"],
+            )
+
     def test_frontend_version_matches_manifest(self):
         subprocess.run(
             [sys.executable, str(ROOT / "scripts/bundle.py"), "--check"],
@@ -21,7 +36,7 @@ class BundleTests(unittest.TestCase):
 
     def test_install_archive_is_self_contained(self):
         with tempfile.TemporaryDirectory() as temporary:
-            output = Path(temporary) / "firemote.zip"
+            output = Path(temporary) / "vibemote.zip"
             subprocess.run(
                 [
                     sys.executable,
@@ -35,7 +50,7 @@ class BundleTests(unittest.TestCase):
             )
             with zipfile.ZipFile(output) as archive:
                 names = set(archive.namelist())
-                base = "custom_components/firemote_apps/"
+                base = "custom_components/vibemote_apps/"
                 for name in (
                     "__init__.py",
                     "sensor.py",
@@ -43,7 +58,7 @@ class BundleTests(unittest.TestCase):
                     "apk_resources.py",
                     "manifest.json",
                     "README.md",
-                    "frontend/HA-Firemote.js",
+                    "frontend/HA-Vibemote.js",
                     "frontend/app-catalog.js",
                     "frontend/remote-layouts.js",
                     "frontend/remote-styles.js",
@@ -80,8 +95,8 @@ class BundleTests(unittest.TestCase):
         script = root / "scripts" / "bundle.py"
         script.parent.mkdir()
         script.write_bytes((ROOT / "scripts" / "bundle.py").read_bytes())
-        component = root / "custom_components" / "firemote_apps"
-        entrypoint = component / "frontend" / "HA-Firemote.js"
+        component = root / "custom_components" / "vibemote_apps"
+        entrypoint = component / "frontend" / "HA-Vibemote.js"
         entrypoint.parent.mkdir(parents=True)
         (component / "manifest.json").write_text('{"version": "1.2.3"}\n')
         entrypoint.write_text(frontend)
@@ -95,31 +110,31 @@ class BundleTests(unittest.TestCase):
         )
 
     def test_check_rejects_stale_version_without_modifying_source(self):
-        frontend = "const FiremoteFrontendVersion = '0.1.0';\nexport const card = {};\n"
+        frontend = "const VibemoteFrontendVersion = '0.1.0';\nexport const card = {};\n"
         with tempfile.TemporaryDirectory() as temporary:
             root, entrypoint = self.make_isolated_project(temporary, frontend)
-            output = root / "firemote.zip"
+            output = root / "vibemote.zip"
             result = self.run_bundle(root, "--check", "--zip", str(output))
             self.assertNotEqual(result.returncode, 0)
             self.assertEqual(entrypoint.read_text(), frontend)
             self.assertFalse(output.exists())
 
     def test_stamp_updates_canonical_frontend_without_creating_a_copy(self):
-        frontend = "const FiremoteFrontendVersion = '0.1.0';\nexport const card = {};\n"
+        frontend = "const VibemoteFrontendVersion = '0.1.0';\nexport const card = {};\n"
         with tempfile.TemporaryDirectory() as temporary:
             root, entrypoint = self.make_isolated_project(temporary, frontend)
             result = self.run_bundle(root)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(
                 entrypoint.read_text(),
-                "const FiremoteFrontendVersion = '1.2.3';\nexport const card = {};\n",
+                "const VibemoteFrontendVersion = '1.2.3';\nexport const card = {};\n",
             )
             self.assertFalse((root / "dist").exists())
 
     def test_invalid_version_declaration_is_rejected_without_changes(self):
         for frontend in (
             "export const card = {};\n",
-            "const FiremoteFrontendVersion = '0.1.0';\n" * 2,
+            "const VibemoteFrontendVersion = '0.1.0';\n" * 2,
         ):
             with (
                 self.subTest(frontend=frontend),

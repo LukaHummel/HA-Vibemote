@@ -2,16 +2,14 @@ name: Amazon Fire TV Device Support Request
 description: Request Support for a currently unsupported Amazon Fire TV Device
 title: "[Amazon Fire TV Device Support]: "
 labels: ["New Device Support", "enhancement"]
-assignees:
-  - PRProd
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to contribute to this project with your requests!  This form is to request official support for any **Amazon Fire TV** device that is not yet supported.  ([See supported Fire devices here](https://github.com/PRProd/HA-Firemote/wiki/Existing-Amazon-Devices---Support-Chart))
+        Check the device model list in the Vibemote card editor before requesting support for a new Fire TV.
   - type: markdown
     attributes:
-      value: <br>Please reference [this list](https://github.com/PRProd/HA-Firemote/wiki/Existing-Amazon-Devices---Support-Chart) to find the appropriate name to use in this **Device Name** field.   This official [Amazon Products link](https://developer.amazon.com/docs/fire-tv/device-specifications-comparison-table.html) might also be helpful to assist you with this task
+      value: "Use the [Amazon device specifications](https://developer.amazon.com/docs/fire-tv/device-specifications-comparison-table.html) to identify your model."
   - type: input
     id: firedevicename
     attributes:
@@ -22,7 +20,7 @@ body:
       required: true
   - type: markdown
     attributes:
-      value: "<br><br>Help: [How do I test different compatability mode event numbers?](https://github.com/PRProd/HA-Firemote#why-dont-any-of-the-buttons-on-the-firemote-work-at-all)"
+      value: "See [troubleshooting](https://github.com/LukaHummel/HA-Vibemote#troubleshooting) for how to test compatibility modes."
   - type: dropdown
     id: bestEventNumber
     attributes:
@@ -53,7 +51,7 @@ body:
     id: inputDump
     attributes:
       label: Device ADB Input Interrogation Response
-      description: 'Follow the instructions in this link https://github.com/PRProd/HA-Firemote/wiki/Getting-Android-Device-Attributes#getting-device-input-details to gather the required device information.'
+      description: Run cat /proc/bus/input/devices through androidtv.adb_command and paste the input device details from the media player’s adb_response attribute.
       placeholder: 
     validations:
       required: true

@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-const profile = mkdtempSync(join(tmpdir(), 'firemote-test-'));
+const profile = mkdtempSync(join(tmpdir(), 'vibemote-test-'));
 try {
   const result = spawnSync(process.env.CHROMIUM_BIN || 'chromium', [
     '--headless', '--no-sandbox', '--disable-gpu', '--allow-file-access-from-files',

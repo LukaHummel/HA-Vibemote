@@ -1,10 +1,10 @@
 {
-  "title": "Firemote",
+  "title": "Vibemote",
   "config": {
     "step": {
       "user": {
-        "title": "Set up Firemote",
-        "description": "Select a TV configured with Android Debug Bridge. Firemote will discover its installed apps, names, and icons. Then add the bundled card resource `/firemote/frontend/HA-Firemote.js` to your dashboard resources.",
+        "title": "Set up Vibemote",
+        "description": "Select a TV configured with Android Debug Bridge. Vibemote will discover its installed apps, names, and icons. Then add the bundled card resource `/vibemote/frontend/HA-Vibemote.js` to your dashboard resources.",
         "data": {
           "entity_id": "Android Debug Bridge media player",
           "include_system_apps": "Include system apps"
@@ -18,9 +18,9 @@
       "invalid_entity": "Select an Android Debug Bridge media player."
     },
     "abort": {
-      "no_adb_entities": "First set up Android Debug Bridge for your TV, then add Firemote again. Android TV Remote alone is insufficient.",
+      "no_adb_entities": "First set up Android Debug Bridge for your TV, then add Vibemote again. Android TV Remote alone is insufficient.",
       "invalid_entity": "This media player is not provided by Android Debug Bridge.",
-      "already_configured": "Firemote is already configured for this media player."
+      "already_configured": "Vibemote is already configured for this media player."
     }
   },
   "options": {

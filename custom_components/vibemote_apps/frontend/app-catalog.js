@@ -14,9 +14,9 @@ function indexCatalogs(states) {
   const byEntity = new Map();
   for (const state of Object.values(states)) {
     const attributes = state?.attributes;
-    if (typeof attributes?.firemote_entity !== 'string' || !Array.isArray(attributes.apps)) continue;
+    if (typeof attributes?.vibemote_entity !== 'string' || !Array.isArray(attributes.apps)) continue;
     catalogs.push(state);
-    if (!byEntity.has(attributes.firemote_entity)) byEntity.set(attributes.firemote_entity, state);
+    if (!byEntity.has(attributes.vibemote_entity)) byEntity.set(attributes.vibemote_entity, state);
   }
   index = { catalogs, byEntity, registries: new WeakMap() };
   catalogIndexes.set(states, index);
@@ -35,7 +35,7 @@ export function appCatalogState(hass, config) {
   if (!byDevice) {
     byDevice = new Map();
     for (const catalog of index.catalogs) {
-      const id = entities[catalog.attributes.firemote_entity]?.device_id;
+      const id = entities[catalog.attributes.vibemote_entity]?.device_id;
       if (id) byDevice.set(id, byDevice.has(id) ? undefined : catalog);
     }
     index.registries.set(entities, byDevice);
