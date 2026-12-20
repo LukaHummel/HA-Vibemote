@@ -127,7 +127,7 @@ app_launch_2: source:com.google.android.youtube.tv
 | `compatibility_mode` | On supported devices, choose `default`, `strong`, or `event0` through `event13`. |
 | `defaultRemoteStyle_override` | Choose a different remote layout in the editor. |
 | `app_launch_1`, `app_launch_2`, … | Assign one [app](#app-launchers) or [custom launcher](#custom-launchers) per slot. |
-| `adaptive_icon_backgrounds` | Let the remote show through behind discovered app icons. Defaults to `false`. |
+| `adaptive_icon_backgrounds` | Remove solid backgrounds within discovered app icons. Defaults to `false`. |
 | `adaptive_icon_contrast` | Improve low-contrast logo colors when adaptive backgrounds are enabled. Defaults to `false`. |
 | `icon_overrides` | Override either adaptive setting for a specific app ID on this card. |
 | `button_overrides` | [Change or hide a button](#button-overrides). |
@@ -153,9 +153,9 @@ The editor lists apps for the selected TV. Only assigned apps appear on the
 remote. An app's name replaces its icon if the image cannot load.
 
 Turn on **Adaptive icon backgrounds** above the app selectors or set
-`adaptive_icon_backgrounds: true` in the card YAML. The card keeps the button
-outline, makes the face transparent and removes solid backgrounds from icons
-and TV banners. The remote's skin also shows through small spaces inside
+`adaptive_icon_backgrounds: true` in the card YAML. The card removes solid backgrounds
+from icons and TV banners while preserving the original button color, outline,
+shadow and highlights. The button face shows through small spaces inside
 letters when their color closely matches the background.
 The card keeps the original artwork when it detects transparency or a varied
 border, when compression makes cleanup unreliable, or when the browser blocks
@@ -164,7 +164,7 @@ custom launchers and legacy artwork stay unchanged.
 
 With adaptive backgrounds on, select **Improve logo contrast** or set
 `adaptive_icon_contrast: true` to lighten or darken hard-to-read logo colors.
-The card targets a 3:1 contrast ratio against the remote skin, using an
+The card targets a 3:1 contrast ratio against each button face, using an
 average for gradients. It also works on icons with transparent edges.
 Colors that already meet the target and banners that retain their opaque
 backgrounds stay unchanged.
@@ -176,7 +176,7 @@ you move it and apply to every occurrence on this card.
 
 In YAML, use the app ID without the `source:` prefix or URI encoding. Omit a
 setting to inherit the card default. This example keeps the original Netflix
-button and adapts Spotify's background without changing its logo colors.
+icon and adapts Spotify's background without changing its logo colors.
 
 ```yaml
 app_launch_1: source:com.netflix.ninja
@@ -402,12 +402,12 @@ integration directly from the tagged source tree.
    artifact containing the ZIP and checksum for 14 days. Use **Run workflow**
    to rehearse a build without publishing.
 3. From the commit you want to release, push a new `vMAJOR.MINOR.PATCH` tag
-   matching the manifest. For example, for version `0.3.0` run
+   matching the manifest. For example, for version `0.3.1` run
 
    ```sh
-   python3 scripts/bundle.py --release-tag v0.3.0
-   git tag v0.3.0
-   git push origin refs/tags/v0.3.0
+   python3 scripts/bundle.py --release-tag v0.3.1
+   git tag v0.3.1
+   git push origin refs/tags/v0.3.1
    ```
 
 The tag starts a fresh validation run. After HACS, packaging, browser,

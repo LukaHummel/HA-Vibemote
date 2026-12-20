@@ -159,11 +159,9 @@ function luminance(r, g, b) {
   return 0.2126 * linear[r] + 0.7152 * linear[g] + 0.0722 * linear[b];
 }
 
-export function remoteLuminance(button) {
-  const remote = button?.closest('.remote-body, .shield-remote-body, .roku-remote-body, .chromecast-remote-body, .apple-remote-body');
-  if (!remote) return;
-  const style = getComputedStyle(remote);
-  // Approximate the built-in gradient skins by their average stop luminance.
+export function buttonLuminance(button) {
+  if (!button.hasAttribute('data-contrast')) return;
+  const style = getComputedStyle(button);
   const background = style.backgroundImage === 'none' ? style.backgroundColor : style.backgroundImage;
   const stops = [...background.matchAll(/rgb\((\d+), (\d+), (\d+)\)/g)];
   if (!stops.length) return;
@@ -223,7 +221,7 @@ export function drawAdaptiveIcon(image, canvas, background) {
     const edge = perimeter(width, height);
     const transparent = edge.every(pixel => pixels.data[pixel * 4 + 3] === 0);
     const cleared = clearBackground(pixels, edge);
-    // An already transparent perimeter also exposes the skin. A cutout
+    // A transparent perimeter exposes the button face. A cutout
     // inside an opaque banner doesn't, so leave that artwork alone.
     if (!cleared && (background === undefined || !transparent)) return false;
     if (background !== undefined && !improveContrast(pixels, background) && !cleared) return false;

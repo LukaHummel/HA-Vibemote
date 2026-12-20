@@ -1,7 +1,7 @@
-const VibemoteFrontendVersion = '0.3.0';
+const VibemoteFrontendVersion = '0.3.1';
 
 import {LitElement, html, css, unsafeHTML, styleMap, repeat, keyed} from './lit/lit-all.min.js';
-import {drawAdaptiveIcon, remoteLuminance} from './adaptive-icons.js';
+import {drawAdaptiveIcon, buttonLuminance} from './adaptive-icons.js';
 import {launcherData} from "./launcher-buttons.js";
 import {rosettaStone} from './language-translations.js';
 import {devices} from './supported-devices.js';
@@ -138,19 +138,18 @@ function iconSetting(config, id, key) {
 const iconBackgrounds = new WeakMap();
 
 function updateAppIcon(event) {
-  displayAppIcon(event.currentTarget, event.type === 'load', this._iconBackground);
+  const image = event.currentTarget;
+  if (image.parentElement) displayAppIcon(image, event.type === 'load', buttonLuminance(image.parentElement));
 }
 
 function displayAppIcon(image, loaded, background) {
   const button = image.parentElement;
-  if (!button) return; // A pending load can finish after the slot changes.
   const label = button.querySelector('.deviceAppName');
   const canvas = button.querySelector('canvas');
   label.hidden = loaded;
   if (canvas) {
-    const contrast = button.hasAttribute('data-contrast') ? background : undefined;
-    iconBackgrounds.set(image, contrast);
-    canvas.hidden = !loaded || !drawAdaptiveIcon(image, canvas, contrast);
+    iconBackgrounds.set(image, background);
+    canvas.hidden = !loaded || !drawAdaptiveIcon(image, canvas, background);
     if (canvas.hidden) canvas.width = 0;
   }
   image.hidden = !loaded || canvas?.hidden === false;
@@ -229,7 +228,7 @@ class VibemoteCard extends LitElement {
     const previous = changedProps.get('hass');
     if (!previous || !this.hass || !this._config) return true;
     if (previous.config?.language !== this.hass.config?.language) return true;
-    if (this._iconBackground !== undefined && (previous.themes !== this.hass.themes ||
+    if (this._hasIconContrast && (previous.themes !== this.hass.themes ||
         previous.selectedTheme !== this.hass.selectedTheme)) return true;
     if (appCatalogState(previous, this._config) !== appCatalogState(this.hass, this._config)) return true;
     // The remote only displays state from these entities. Service handlers still
@@ -279,15 +278,14 @@ class VibemoteCard extends LitElement {
   }
 
   updated() {
-    const contrastButton = this.renderRoot.querySelector('[data-contrast]');
-    if (contrastButton || this._iconBackground !== undefined) {
-      this._iconBackground = remoteLuminance(contrastButton);
-      // A single app can switch contrast without the skin changing.
+    const hadContrast = this._hasIconContrast;
+    this._hasIconContrast = !!this.renderRoot.querySelector('[data-contrast]');
+    if (this._hasIconContrast || hadContrast) {
+      // Each launcher can have its own button color and contrast override.
       for (const image of this.renderRoot.querySelectorAll('[data-adaptive] img.deviceAppIcon')) {
-        const background = image.parentElement.hasAttribute('data-contrast') ? this._iconBackground : undefined;
-        if (image.complete && image.naturalWidth && iconBackgrounds.get(image) !== background) {
-          displayAppIcon(image, true, background);
-        }
+        if (!iconBackgrounds.has(image) || !image.naturalWidth) continue;
+        const background = buttonLuminance(image.parentElement);
+        if (iconBackgrounds.get(image) !== background) displayAppIcon(image, true, background);
       }
     }
     const content = this.renderRoot.querySelector('.viewport-scale-content');
